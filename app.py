@@ -599,25 +599,36 @@ def build_latex_document(
                 c_tex = md_to_latex(choice_text)
                 choice_rows.append(rf"      {bubble} & ({lbl}) & {c_tex} \\")
             choices_block = (
-                "  \\par\\nopagebreak\\vspace{0.35em}\n"
-                "  \\hspace*{0.18in}\\begin{tabular}{@{}c@{\\hspace{1.05em}}l@{\\hspace{0.45em}}p{5.0in}@{}}\n"
+                "  \\par\\vspace{0.30em plus 0.12em minus 0.10em}\n"
+                "  \\hspace*{0.18in}\\begin{tabular}{@{}c@{\\hspace{1.05em}}l@{\\hspace{0.45em}}p{5.20in}@{}}\n"
                 + "\n".join(choice_rows)
                 + "\n  \\end{tabular}\n"
             )
         else:
             if answer_key:
                 ans_tex = md_to_latex(q["answer_text"])
-                choices_block = rf"  \par\nopagebreak\vspace{{0.4em}}\hspace*{{0.18in}}\textbf{{Answer:}} {ans_tex}" + "\n"
+                choices_block = (
+                    rf"  \par\vspace{{0.35em plus 0.10em minus 0.08em}}\hspace*{{0.18in}}\textbf{{Answer:}} {ans_tex}"
+                    + "\n"
+                )
             else:
-                choices_block = "  \\par\\nopagebreak\\vspace{0.6em}\n  \\hspace*{0.18in}\\textbf{Answer:} \\rule{4.6in}{0.4pt}\n"
+                choices_block = (
+                    "  \\par\\vspace{0.55em plus 0.15em minus 0.10em}\n"
+                    "  \\hspace*{0.18in}\\textbf{Answer:} \\rule{4.6in}{0.4pt}\n"
+                )
 
         q_block = (
-            f"\\item[\\textbf{{Q. {q['num']}}}\\hfill] "
+            "\\noindent\\begin{minipage}{\\textwidth}\n"
+            f"\\begin{{qitem}}{{{q['num']}}}\n"
             + stem_tex
             + "\n"
             + choices_block
+            + "\\end{qitem}\n"
+            "\\end{minipage}"
         )
         q_blocks.append(q_block)
+
+    questions_body = "\n\\par\\vspace{0.80em plus 2.0em minus 0.32em}\n".join(q_blocks)
 
     return rf"""\documentclass[11pt,letterpaper]{{article}}
 \usepackage[utf8]{{inputenc}}
@@ -634,15 +645,17 @@ def build_latex_document(
 \newcommand{{\emptybubble}}{{\raisebox{{-0.12ex}}{{\Circle}}}}
 \newcommand{{\filledbubble}}{{\raisebox{{-0.12ex}}{{\CIRCLE}}}}
 
-\newenvironment{{quizquestions}}{{%
+\newenvironment{{qitem}}[1]{{%
   \begin{{list}}{{}}{{%
     \setlength{{\leftmargin}}{{0.56in}}%
     \setlength{{\labelwidth}}{{0.46in}}%
     \setlength{{\labelsep}}{{0.10in}}%
-    \setlength{{\itemsep}}{{0.85em}}%
+    \setlength{{\topsep}}{{0pt}}%
+    \setlength{{\partopsep}}{{0pt}}%
+    \setlength{{\itemsep}}{{0pt}}%
     \setlength{{\parsep}}{{0.2em}}%
-    \setlength{{\topsep}}{{0.2em}}%
   }}%
+  \item[\textbf{{Q. #1}}\hfill]%
 }}{{%
   \end{{list}}%
 }}
@@ -656,7 +669,9 @@ def build_latex_document(
 \renewcommand{{\footrulewidth}}{{0pt}}
 
 \setlength{{\parindent}}{{0pt}}
-\renewcommand{{\arraystretch}}{{1.18}}
+\setlength{{\parskip}}{{0pt}}
+\renewcommand{{\arraystretch}}{{1.14}}
+\flushbottom
 \setcounter{{page}}{{{start_page}}}
 
 \begin{{document}}
@@ -667,15 +682,13 @@ def build_latex_document(
 \textbf{{Start Time:}} {start_tex} \qquad \textbf{{End Time:}} {end_tex}
 \end{{center}}
 
-\vspace{{0.2em}}
+\vspace{{0.20em plus 0.10em minus 0.08em}}
 {rubric_tex}
-\vspace{{0.25em}}
+\vspace{{0.25em plus 0.10em minus 0.08em}}
 \noindent\rule{{\linewidth}}{{0.4pt}}
-\vspace{{0.55em}}
+\vspace{{0.55em plus 0.35em minus 0.15em}}
 
-\begin{{quizquestions}}
-{"".join(q_blocks)}
-\end{{quizquestions}}
+{questions_body}
 
 \end{{document}}
 """
