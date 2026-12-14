@@ -1,0 +1,474 @@
+=== Unit 1: Foundations ===
+--- Day 1: The International System of Units (SI) ---
+Ampere | [A] The SI base unit of *Electric Current*; measures the flow of one coulomb of electrical charge per second.
+Angstrom | [Å] A highly localized, non-SI metric unit ($1\text{ Å} = 10^{-10}\text{ m}$) utilized specifically to measure atomic diameters and chemical bond lengths.
+Base Unit | One of the seven fundamental, independently defined physical units from which all other metric measurements are built.
+Candela | [cd] The SI base unit of *Luminous Intensity*; measures the power of light emitted by a source in a particular direction.
+Conversion Factor | A numerical ratio (fraction) exactly equal to 1, derived directly from an equivalence statement, used to transition units without changing the real physical value.
+Derived Unit | A compound unit created by mathematically combining base units (e.g., $\text{m}^2$ for area, or $\text{m/s}$ for velocity).
+Dimensional Analysis | A systematic computational method of tracking and "unit-canceling" to ensure that laboratory calculations are physically consistent and yield proper terminal units.
+Equivalence Statement | A mathematical expression demonstrating that two different measurement units represent the exact same physical quantity (e.g., $1\text{ meter} = 100\text{ centimeters}$).
+Joule | [J] The derived unit of *Energy* ($1\text{ J} = 1\text{ N}\cdot\text{m}$); the fundamental "currency" of physical work and heat exchange in the universe.
+Kelvin | [K] The SI base unit of *Temperature*; based on an absolute scale where $0\text{ K}$ represents the total absence of atomic thermal motion.
+Kilogram | [kg] The SI base unit of *Mass*; defined by fixing the numerical value of the Planck constant ($h$).
+Meter | [m] The SI base unit of *Length*; defined by the distance light travels in a vacuum in $1/299{,}792{,}458$ of a second.
+Mole | [mol] The SI base unit for the *Amount of Substance*; represents exactly $6.022 \times 10^{23}$ elementary entities (atoms, molecules, etc.).
+Newton | [N] The derived unit of *Force* ($1\text{ N} = 1\text{ kg}\cdot\text{m/s}^2$); represents the push or pull required to accelerate an isolated mass.
+Second | [s] The SI base unit of *Time*; defined by the precise vibration frequency of a Cesium-133 atom.
+
+--- Day 2: Measurement & Significant Figures ---
+Accuracy | How close a single measurement is to the true or accepted value (hitting the bullseye).
+Calibration | The process of checking and adjusting an instrument against a known standard to eliminate systematic error and ensure accuracy.
+Captive Zeros | Zeros located between non-zero digits (e.g., $105$); these are **always** significant because they are trapped within the measurement.
+Exact Number | Values with zero physical uncertainty, resulting from direct counts (e.g., $12$ objects) or defined conversions (e.g., $100\text{ cm} = 1\text{ m}$).
+Instrumental Limit | The fundamental physical constraint of a measuring tool that prevents it from achieving infinite precision.
+Leading Zeros | Zeros at the very beginning of a number (e.g., $0.005$); these are **never** significant and serve only as decimal placeholders.
+Measurement | The act of quantifying a physical property by comparing it to an established standard unit.
+Precision | How close a series of repeated measurements are to one another (achieving a tight grouping of shots).
+Qualitative | Descriptive, non-numerical data observed through the five senses (e.g., color, texture, behavior).
+Quantitative | Numerical data combined with a specific unit; the primary objective focus of physical science.
+Random Error | Unpredictable, statistical fluctuations in data caused by environmental variations or human sensory limits; minimized by taking averages.
+Resolution | The smallest change in a physical quantity that a measurement instrument can reliably detect (the "graininess" of the tool).
+Scientific Method | An iterative cycle of discovery: asking questions, observing, formulating testable hypotheses, predicting, experimenting, drawing conclusions, and submitting to peer review.
+Significant Figures | The specific digits in a measured value that carry meaningful information about the precision of the instrument used.
+Systematic Error | A consistent, repeatable error skewed in a single direction, typically caused by poorly calibrated equipment or faulty experimental design.
+The Observer | The entity conducting a measurement; in physical science, the act of observation requires an interaction that limits what can be known with absolute certainty.
+Trailing Zeros | Zeros at the end of a number (e.g., $500$); they are only significant if a decimal point is explicitly written (e.g., $500.$).
+
+--- Day 3: Statistics & Uncertainty ---
+Central Limit Theorem | The statistical theory stating that as a sample size grows, its distribution of sample means will approach a normal distribution, regardless of the population's original shape.
+# Confidence Interval | A mathematically defined range of values indicating the specific probability that the true, unknown parameter lies within it.
+Correlation vs. Causation | Correlation identifies a statistical relationship or pattern between two variables; Causation proves a direct, mechanical cause-and-effect link that correlation alone cannot establish.
+Histogram | A graphical representation that organizes a continuous group of data points into user-specified ranges called bins.
+Mean | [$\mu$ or $\bar{x}$] The arithmetic average of a data set, serving as the central value toward which a true physical measurement gravitates.
+Monte Carlo Method | A powerful computational simulation technique that utilizes repeated random sampling and probability to solve complex, deterministic problems.
+Normal Distribution | A continuous probability distribution that is perfectly symmetrical around its central mean, colloquially known as the "Bell Curve."
+Outlier | An anomalous data point that differs drastically from the rest of the observations; typically caused by a laboratory blunder or transient systematic glitch.
+Probability | [$P$] The mathematical measure of the likelihood that a specific random event will occur, bounded strictly between 0 (impossible) and 1 (certainty).
+Relative Difference | A statistical comparison between two distinct experimental values; often multiplied by 100 to yield a **Percent Difference** that monitors laboratory precision.
+Relative Error | The ratio of an absolute measurement error to the accepted, true value; often multiplied by 100 to yield a **Percent Error** that measures experimental accuracy.
+Standard Deviation | [$\sigma$ or $s$] The square root of the variance; it represents the characteristic or "typical" distance a single random data point falls from the mean.
+Standard Error | [SE] An operational estimate of how far a calculated sample mean is likely to drift from the actual, true population mean.
+Stochastic | A process governed by random, probabilistic distributions or fluctuations; can be analyzed statistically over time but cannot be predicted with exact precision.
+Variance | [$\sigma^2$ or $s^2$] The statistical measure of how far a complete set of laboratory numbers spreads out from their calculated average value.
+
+--- Day 5: Metric Prefixes & Scientific Notation ---
+Centi | [$c$] A metric prefix representing one hundredth ($10^{-2}$); common for laboratory lengths.
+Exponent | The "power" in scientific notation that indicates how many places the decimal point was moved.
+Exponential | [$e^x$] A function used to describe rapid growth or decay (e.g., population growth or radioactive cooling).
+Femto | [$f$] A metric prefix representing one quadrillionth ($10^{-15}$); the scale of an atomic nucleus.
+Giga | [$G$] A metric prefix representing one billion ($10^{9}$); the scale of planetary distances.
+Kilo | [$k$] A metric prefix representing one thousand ($10^{3}$); the standard unit for mass (kg).
+Mega | [$M$] A metric prefix representing one million ($10^{6}$); used for large-scale energy or forces.
+Micro | [$\mu$] A metric prefix representing one millionth ($10^{-6}$); the scale of biological cells.
+Milli | [$m$] A metric prefix representing one thousandth ($10^{-3}$); used for fluid volumes (mL).
+Nano | [$n$] A metric prefix representing one billionth ($10^{-9}$); the scale of molecules and light wavelengths.
+Order of Magnitude | An exponential change in the power of 10. A value that is "two orders of magnitude" larger is $100$ times greater ($10^2$).
+Pico | [$p$] A metric prefix representing one trillionth ($10^{-12}$); used to measure atomic radii.
+Scientific Notation | A method of writing numbers as a product of a coefficient (between 1 and 10) and a power of ten (e.g., $6.02 \times 10^{23}$).
+Sine & Cosine | [$\sin$ and $\cos$] Periodic functions used to describe smooth, continuous oscillations (such as waves, springs, and circular motion).
+
+=== Unit 2: Applied Physics ===
+--- Day 6: Inertia, Mass, & Weight ---
+Acceleration | [$\vec{a}$] The rate at which an object's velocity changes over time, possessing both a magnitude and a direction ($\text{m/s}^2$).
+Direction | The orientation in space along which a vector points; often defined by an angle or a coordinate sign (+/-).
+Force | [$\vec{F}$] A vector interaction (a push or a pull) that, when unopposed, will change the motion of an object.
+Force due to Gravity | [$\vec{F}_g$] A specific vector force pulling an object toward the center of a planet; its magnitude is calculated using $|\vec{F}_g| = m|g|$.
+Gravitational Mass | Mass measured by its response to a gravitational field (e.g., using a traditional scale).
+Inertia | The inherent tendency of an object to resist any change in its state of motion.
+Inertial Mass | Mass measured by its resistance to acceleration ($F/a$) without relying on gravity.
+Magnitude | The "how much" or size component of a physical quantity, represented by a positive number and a unit, regardless of its direction (for example: $|\vec{F}|$).
+Mass | [$m$] A quantitative scalar measure of an object's inertia; the "amount of matter" that resists acceleration.
+Net Force | [$\Sigma \vec{F}$] The vector sum of all individual forces acting on an object.
+Newton | [N] The SI derived unit of force; defined as the force needed to accelerate 1 kg at $1\text{ m/s}^2$.
+Scalar | A physical quantity described completely by a single number with a unit (magnitude only), such as mass or temperature.
+Static Equilibrium | A state where the net force acting on an object is zero ($\Sigma \vec{F} = 0$) and the object remains completely at rest.
+Vector | A physical quantity that requires both a **magnitude** (size) **AND** a **direction** to be fully described, graphically represented by an arrow.
+Weight | [$\vec{W}$] The gravitational force vector exerted on an object by a massive body; functionally identical to the force due to gravity ($\vec{F}_g$).
+
+--- Day 7: Free Body Diagrams & Forces ---
+Applied Force | [$F_A$] A force that is directly applied to an object by a person or another object.
+Center of Mass | The unique point where the weighted relative position of the distributed mass sums to zero.
+Coefficient of Friction | [$\mu$] A dimensionless number that describes the contact force between two surfaces.
+Component Force | [$F_x$ or $F_y$] The projection of a force vector onto the $x$ or $y$ axis, often found using $\sin$ and $\cos$.
+Contact Force | A force that requires physical touching between objects (e.g., friction, normal force).
+Drag Force | The resistive force exerted by a fluid (air or water) as an object moves through it.
+Field Force | A force that acts at a distance without physical contact (e.g., gravity, magnetism).
+Free Body Diagram | [FBD] A visual tool used to represent all external forces acting on a single object, shown as vectors.
+Interaction Pair | Two forces that are equal in magnitude and opposite in direction, acting on *different* objects.
+Linear Motion | Motion along a straight path, governed by the sum of forces in a single dimension.
+Newton’s Third Law | The Law of Action-Reaction: For every force, there is an equal and opposite reaction force.
+Normal Force | [$F_N$] The perpendicular contact force exerted by a surface on an object (the "support" force).
+Resultant Vector | The single vector that represents the combined effect of multiple forces.
+Tension Force | [$F_T$] The pulling force transmitted through a string, cable, or biological fiber.
+Vector Arrow | A graphical representation of a force where length indicates magnitude and the arrow points in the direction of the force.
+
+--- Day 8: Newton's Laws & Free Body Diagram Practice ---
+Dynamic Equilibrium | A state of balance where an object is moving at a constant speed in a straight line because the net force acting on it is exactly zero ($\Sigma \vec{F} = 0$).
+External Force | A push or pull originating from the outside environment that acts directly on the object; these are the *only* forces drawn on a Free Body Diagram.
+Kinetic Friction | [$|\vec{F}_k| = \mu_k |\vec{F}_N|$] The resistive contact force that acts parallel to a surface to oppose the motion of an object that is actively sliding across it.
+Newton’s First Law | The Law of Inertia: If the forces on an object are balanced, it maintains a constant velocity—either staying at rest or moving at a steady speed in a straight line.
+Newton’s Second Law | The fundamental relationship stating that an unbalanced net force causes an object to accelerate in the direction of that force ($\Sigma \vec{F} = m\vec{a}$).
+Newton’s Third Law | The Law of Action-Reaction: Whenever one object exerts a force on a second object, the second object exerts an equal and opposite force back on the first.
+Point Particle Approximation | A simplifying model where an object's entire mass is treated as a single dot, allowing all force vectors to be drawn originating from that same central point.
+Static Equilibrium | A state of balance where an object is completely at rest because the net force acting on it is exactly zero ($\Sigma \vec{F} = \vec{0}$).
+Static Friction | [$|\vec{F}_s| = \mu_s |\vec{F}_N|$] The contact force that prevents an object from starting to slide when an external force is first applied.
+
+--- Day 9: Periodic Motion & Springs ---
+Amplitude | [$A$] The maximum displacement from the equilibrium position during periodic motion.
+Angular Frequency | [$\omega$] The rate of change of the phase of a waveform ($2\pi f$), measured in radians per second.
+Damping | The process where energy is removed from an oscillating system, causing amplitude to decrease over time.
+Driving Force | An external, periodic force applied to an oscillator to maintain motion or induce resonance.
+Equilibrium Position | The central point where the net force on an oscillating object is zero.
+Frequency | [$f$] The number of cycles that occur per unit of time ($1/T$), measured in Hertz (Hz).
+Hooke’s Law | The rule that the force of a spring is proportional to its extension: $F = -kx$.
+Natural Frequency | The specific frequency at which an object "wants" to vibrate based on its physical properties.
+Period | [$T$] The time required for one complete cycle of motion (s).
+Periodic Motion | Motion that repeats itself at regular time intervals.
+Phase | [$\phi$] The starting point of an oscillation within its cycle; determines the shift of the $\sin$ or $\cos$ wave.
+Resonance | When an external force drives a system at its natural frequency, causing a massive increase in amplitude.
+Restoring Force | A force that always acts to pull an object back toward its equilibrium position.
+Simple Harmonic Motion | [SHM] Periodic motion where the restoring force is directly proportional to the displacement.
+Spring Constant | [$k$] A measure of the "stiffness" of a spring; higher $k$ means a more aggressive restoring force.
+
+--- Day 10: Work & Energy ---
+Basic Energy Model | A conceptual framework showing how energy moves into or out of a system via work, or changes forms internally (e.g., between kinetic, potential, and thermal energy).
+Closed System | An isolated region of space where no energy or matter can cross the boundary; the total energy inside remains constant.
+Conservation of Energy | The fundamental law stating that the total energy of a closed system cannot be created or destroyed, only transformed from one type to another.
+Gravitational Potential Energy | [$U_g$ or $PE_g$, measured in Joules, J] The stored energy an object possesses due to its elevated position in a gravitational field ($U_g \propto h$).
+Joule | [J] The standard SI unit of work and energy; defined as $1\text{ J} = 1\text{ N}\cdot\text{m} = 1\text{ kg}\cdot\text{m}^2/\text{s}^2$.
+Kinetic Energy | [$K$ or $KE$, measured in Joules, J] The energy an object possesses due to its motion, dependent on both its mass and speed ($K \propto v^2$).
+Mechanical Energy | [$E_{\text{mech}}$, measured in Joules, J] The combined sum of a system's macroscopic kinetic energy and potential energy.
+Open System | A region of space that can actively exchange energy or matter with its surrounding environment.
+Potential Energy | [$U$ or $PE$, measured in Joules, J] The stored energy an object possesses due to its position, shape, or internal configuration.
+Thermal Energy | [$E_{\text{th}}$, measured in Joules, J] The microscopic, disordered kinetic energy of atoms and molecules within an object, often perceived as heat or friction losses.
+Work | [$W$, measured in Joules, J] The mechanical transfer of energy into or out of a system caused by an external force acting over a distance; calculated using $W = F_{\parallel}d$, where $F_{\parallel}$ is the component of the force parallel to the direction of motion.
+
+--- Day 11: Momentum & Angular Momentum ---
+Angular Momentum | [$\vec{L}$, measured in $\text{kg}\cdot\text{m}^2/\text{s}$] The rotational analog of linear momentum; a vector quantity tracking the total quantity of rotational motion an object has.
+Conservation of Angular Momentum | The law stating that a system's total angular momentum remains constant if no net external torque acts on it.
+Conservation of Momentum | The law stating that the total linear momentum of an isolated system remains constant if no net external force acts on it.
+Elastic Collision | A bounce-off impact where both total momentum and total kinetic energy are perfectly conserved.
+Impulse | [$\vec{J}$, measured in $\text{N}\cdot\text{s}$ or $\text{kg}\cdot\text{m}/\text{s}$] The vector change in an object's momentum caused by a net force acting over a brief duration of time ($\vec{J} = \Delta\vec{p}$).
+Inelastic Collision | A stick-together or denting impact where total momentum is conserved, but some kinetic energy is lost to thermal energy.
+Linear Momentum | [$\vec{p}$, measured in $\text{kg}\cdot\text{m}/\text{s}$] A vector quantity tracking an object's "quantity of motion," calculated as the product of mass and velocity ($\vec{p} = m\vec{v}$).
+Moment of Inertia | [$I$, measured in $\text{kg}\cdot\text{m}^2$] The rotational analog of mass; a scalar measure of an object's resistance to changes in its rotational motion.
+Rotational Velocity | [$\vec{\omega}$, measured in $\text{rad}/\text{s}$ or $1/\text{s}$] The rate at which an object spins or revolves around an axis, possessing both a speed and a rotational direction.
+Torque | [$\vec{\tau}$, measured in $\text{N}\cdot\text{m}$] The rotational analog of force; a vector quantity measuring the twisting effectiveness of a force applied at a distance from a pivot point.
+
+--- Day 12: Constellations & Important Stars ---
+Apparent Magnitude | The logarithmic measure of how bright a celestial object appears from Earth; lower or negative numbers indicate brighter objects.
+Asterism | A prominent, highly recognizable pattern of stars that is not an official constellation, but may be part of one or span across multiple (e.g., the Big Dipper or Summer Triangle).
+Aquila | The Eagle; a prominent equatorial constellation featuring the bright white star **Altair** (magnitude $+0.76$), which forms a main vertex of the Summer Triangle.
+Boötes | The Herdsman; a major spring constellation easily found by tracing the arc of the Big Dipper's handle to **Arcturus** (magnitude $-0.05$), a brilliant orange giant and the brightest star in the northern celestial hemisphere.
+Canis Major | The Greater Dog; a prominent winter constellation that follows Orion and contains **Sirius** (magnitude $-1.46$), a dazzling blue-white main-sequence star that is the absolute brightest star in the night sky.
+Carina | The Keel; a massive southern hemisphere constellation that contains **Canopus** (magnitude $-0.74$), a brilliant white supergiant that ranks as the second-brightest star in the entire night sky.
+Cassiopeia | The Queen; a distinct, circumpolar northern constellation shaped like a giant "W" or "M" that sits opposite the Big Dipper relative to the North Star.
+Celestial Sphere | An imaginary, giant rotating dome of arbitrary radius surrounding Earth, used by astronomers to map and coordinate the positions of all deep-space objects.
+Centaurus | The Centaur; a massive, bright southern constellation containing **Alpha Centauri** (magnitude $-0.27$), a yellow-orange triple-star system that is the closest stellar system to our Sun.
+Constellation | One of the 88 officially recognized, bounded regions of the sky used by the International Astronomical Union to organize the celestial sphere.
+Crux | The Southern Cross; the smallest official constellation in the sky, yet highly prominent in the Southern Hemisphere, featuring the bright blue-white star **Acrux** (magnitude $+0.76$) pointing toward the South Celestial Pole.
+Cygnus | The Swan; a striking northern summer constellation shaped like a cross flying down the Milky Way, anchored by **Deneb** (magnitude $+1.25$), a distant, ultra-luminous blue-white supergiant.
+Gemini | The Twins; a winter zodiac constellation marked by two parallel lines of stars topped by its two brightest points: the bright orange giant **Pollux** (magnitude $+1.14$) and the white binary star **Castor** (magnitude $+1.58$).
+Leo | The Lion; a foundational spring zodiac constellation recognizable by a backward question-mark pattern (the Sickle) anchored by **Regulus** (magnitude $+1.35$), a hot blue-white star marking the lion's heart.
+Light-Year | [ly] A standard unit of astronomical distance defined as the total distance light can travel through a vacuum in a single Earth year (roughly 9.5 trillion kilometers).
+Lyra | The Harp; a small summer constellation featuring **Vega** (magnitude $+0.03$), a brilliant blue-white star that serves as the baseline zero-point anchor for the modern magnitude scale.
+Orion | The Hunter; the most famous equatorial constellation in the world, anchored by **Rigel** (magnitude $+0.13$), a blazing blue supergiant at his foot, and **Betelgeuse** (magnitude $+0.50$), a variable red supergiant at his shoulder.
+Pegasus | The Winged Horse; a massive autumn constellation easily identified by the "Great Square," an asterism used as a major directional signpost in the fall sky.
+Scorpius | The Scorpion; a stunning summer zodiac constellation tracing an unmistakable "S" hook through the galactic center, anchored by **Antares** (magnitude $+1.05$), a massive, distinctly fiery-red supergiant.
+Taurus | The Bull; a winter zodiac constellation housing the Pleiades cluster and anchored by **Aldebaran** (magnitude $+0.85$), a distinct orange giant star forming the bull's angry eye.
+Ursa Major | The Great Bear; a massive northern constellation whose seven brightest stars form the iconic Big Dipper asterism, featuring the bright white pointer stars **Dubhe** and **Merak**.
+Ursa Minor | The Lesser Bear; the northern constellation containing **Polaris** (magnitude $+1.97$), a yellow supergiant North Star located almost exactly above Earth's rotational axis.
+Zodiac | A specific belt of constellations centered along the ecliptic—the flat geometric plane along which the Sun, Moon, and planets appear to travel over the course of a year.
+
+--- Day 13: Planets & The Solar System ---
+Asteroid Belt | A wide, ring-shaped region located between the orbits of Mars and Jupiter that contains millions of rocky debris left over from the formation of the solar system.
+Astronomical Unit | [AU] A baseline unit of distance equal to the average separation between the Earth and the Sun (approximately 150 million kilometers).
+Dwarf Planet | A celestial body that orbits the Sun and is massive enough to be spherical, but has not gravitationally "cleared its neighborhood" of other orbital debris (e.g., Pluto).
+Earth | The third planet from the Sun; the only known terrestrial world with abundant liquid surface water, a dynamic atmosphere, and active life ($1.0\text{ AU}$).
+Gas Giant / Jovian Planet | Large, low-density planets composed primarily of hydrogen and helium gas, lacking a well-defined solid surface (Jupiter, Saturn, Uranus, Neptune).
+Jupiter | The fifth planet from the Sun and the largest planet in the solar system; a massive gas giant famous for its colorful cloud bands and the Great Red Spot ($5.2\text{ AU}$).
+Kuiper Belt | A vast, freezing ring of icy bodies, comets, and dwarf planets located in the outer reaches of the solar system past the orbit of Neptune.
+Mars | The fourth planet from the Sun; a cold, desert terrestrial world with a thin carbon dioxide atmosphere and a reddish iron-oxide surface ($1.5\text{ AU}$).
+Mercury | The first planet from the Sun; a small, cratered terrestrial world with virtually no atmosphere, resulting in extreme temperature swings ($0.4\text{ AU}$).
+Neptune | The eighth and most distant planet from the Sun; an ice giant planet with an intense blue color driven by atmospheric methane and the fastest winds in the solar system ($30.1\text{ AU}$).
+Saturn | The sixth planet from the Sun; a giant gas planet famous for its spectacular, expansive, and highly visible planetary ring system made of ice and rock ($9.6\text{ AU}$).
+Solar System | The gravitationally bound system consisting of the Sun and all the celestial objects—planets, moons, asteroids, and comets—that orbit around it.
+Terrestrial Planet | High-density, rocky planets that possess a solid surface, fewer moons, and are closest to the Sun (Mercury, Venus, Earth, Mars).
+Uranus | The seventh planet from the Sun; a distinct blue-green ice giant planet that is uniquely tilted nearly 90 degrees on its side, causing extreme seasons ($19.2\text{ AU}$).
+Venus | The second planet from the Sun; a terrestrial world completely shrouded in thick clouds, experiencing a runaway greenhouse effect that makes it the hottest planet ($0.7\text{ AU}$).
+
+--- Day 14: Orbits & Earth Motion ---
+Eccentricity | [$e$] A dimensionless number between 0 and 1 that describes how flat or elongated an elliptical orbit is; a perfect circle has an eccentricity of 0.
+Foucault Pendulum | A heavy, free-swinging pendulum whose apparent shift in swinging direction provides direct, local proof that the Earth is actively rotating on its axis.
+Kepler’s First Law | The Law of Ellipses: Every planet revolves around the Sun in an elliptical path, with the Sun sitting at one of the two focal points (foci).
+Kepler’s Second Law | The Law of Equal Areas: An imaginary line connecting a planet to the Sun sweeps out equal areas of space in equal time intervals, meaning planets travel faster when closer to the Sun.
+Kepler’s Third Law | The Law of Periods: The square of a planet's orbital period ($T$) is directly proportional to the cube of its average distance from the Sun ($a$), meaning distant planets take much longer to orbit ($T^2 \propto a^3$).
+Newton’s Law of Universal Gravitation | The law stating that every mass exerts an attractive force on every other mass; the magnitude of the force is calculated using: $|\vec{F}_{1,2}| = G\frac{m_1 m_2}{r^2}$
+Revolution | The orbital movement of one celestial body traveling in a path completely around another massive object (e.g., Earth taking 365 days to orbit the Sun).
+Rotation | The physical spinning of a celestial body around an internal axis running through its center (e.g., Earth taking 24 hours to spin once).
+Sidereal Period | The absolute time it takes for a planet or moon to complete one full orbit relative to the fixed background stars.
+Synodic Period | The time it takes for a planet or moon to reappear in the exact same spot in Earth's night sky relative to the Sun (e.g., alignment to alignment).
+
+=== Unit 3: Atomic, Molecular, & Optical Physics ===
+--- Day 15: The Periodic Table & Quantum Rules ---
+Atomic Number | [$Z$] The explicit number of protons residing in the nucleus of an atom, uniquely defining its chemical identity on the periodic table.
+Electron | [$e^-$] An elementary subatomic particle possessing a negative fundamental electric charge ($-1e$) that occupies localized states surrounding the nucleus.
+Isotope | Atoms of the same element maintaining an identical proton count but containing varying numbers of neutrons, resulting in distinct nuclear masses.
+Mass Number | [$A=Z+N$] The total integer sum of protons and neutrons contained within an individual atom's nucleus.
+Neutron | [$n^0$] A neutral subatomic particle residing within the atomic nucleus, possessing an effective charge of zero and a mass slightly greater than a proton.
+Nucleus | The incredibly dense, positively charged central core of an atom containing the constituent protons and neutrons.
+Periodic Law | The governing principle stating that when chemical elements are arranged by increasing atomic number, their physical and chemical properties recur in predictable periodic trends.
+Proton | [$p^+$] A subatomic particle residing within the atomic nucleus, possessing a positive fundamental electric charge ($+1e$) and defining the element's atomic number.
+Pauli Exclusion Principle | The quantum mechanical law stating that no two identical fermions (such as electrons) can occupy the exact same quantum state simultaneously, forcing electrons to pair up with opposing spins within an orbital configuration.
+Valence Electrons | The outermost electrons of an atom occupying the highest principal energy levels, dictating the atom's chemical reactivity and bonding capacity.
+
+--- Day 16: Lewis Structures & Stoichiometry ---
+Avogadro's Number | The baseline counting constant ($N_A = 6.022 \times 10^{23}$) defining the exact number of constituent particles contained within one mole of a substance.
+Covalent Bond | A stable chemical connection formed between two adjacent atoms through the mutual, geometric sharing of valence electrons.
+Lewis Structure | A two-dimensional schematic mapping valence electrons as explicit dots around elemental symbols, illustrating bonding and non-bonding lone pairs.
+Molar Mass | The absolute mass in grams of exactly one mole of a given chemical element or compound.
+Mole | The standard SI base unit used to quantify large macro-scale amounts of microscopic chemical entities like atoms or molecules.
+Octet Rule | The empirical tendency of main-group atoms to bond, gain, or lose electrons until their outermost valence shell matches a stable eight-electron configuration.
+Product | The resulting chemical substance or molecule formed at the conclusion of a chemical reaction, positioned on the right side of a standard chemical equation.
+Reactant | The initial starting chemical substance that undergoes transformation over the course of a chemical reaction, positioned on the left side of a chemical equation.
+Stoichiometry | The quantitative tracking of mass and mole relationships between reactants and products within a balanced chemical equation.
+
+--- Day 17: Electrostatics & Chemical Bonding ---
+Coulomb's Law | The physical law defining the electrostatic force ($F$) between two charges ($q_1, q_2$) separated by distance ($r$): $F = k \frac{|q_1 q_2|}{r^2}$
+Covalent Bond | A chemical bond formed when atoms share valence electrons to achieve a stable octet configuration.
+Delocalized Electrons | Electrons in a metal that are not bound to a single atom but are free to move throughout the entire crystal lattice.
+Electric Charge | [C] A fundamental intrinsic property of matter that causes it to experience an attractive or repulsive force; manifests as positive ($+$) or negative ($-$) measured in Coulombs.
+Electric Field | [$\vec{E}$] A vector field surrounding an electric charge that exerts a measurable force on other charged particles within that space.
+Electronegativity | [$\chi$] A measure of an atom's ability to attract and hold onto shared electrons within a chemical bond.
+Electrostatic Force | The fundamental force acting between static electrical charges, governing the attraction and repulsion that dictates atomic and molecular structures.
+Ion | An atom or molecule that has acquired a net electric charge due to the loss or gain of one or more electrons.
+Ionic Bond | A chemical bond formed by the electrostatic attraction between oppositely charged ions, created when atoms transfer valence electrons.
+Metallic Bond | A chemical bond formed by the electrostatic attraction between a lattice of positive metal ions and a surrounding "sea" of delocalized valence electrons.
+
+--- Day 18: Molecular Polarity & Dipole Dynamics ---
+Bond Polarity | The unequal sharing of electrons in a covalent bond, resulting in a partial positive ($\delta+$) and partial negative ($\delta-$) distribution.
+Dipole Moment | A quantitative measure of the total polarity in a molecule, determined by the vector sum of individual bond polarities: $\vec{\mu}_{\text{net}} = \sum_{i} \vec{\mu}_i$
+Dipole-Dipole Interaction | An electrostatic attraction between the positive end of one polar molecule and the negative end of another.
+Electronegativity | A measure of an atom's ability to attract and hold onto shared electrons within a covalent bond.
+Hydrogen Bonding | A specialized, exceptionally strong type of dipole-dipole interaction occurring when hydrogen is covalently bonded to highly electronegative atoms (N, O, F).
+Intermolecular Forces | The attractive or repulsive electrostatic forces that act between neighboring molecules, determining phase (solid, liquid, or gas).
+Molecular Dipole | A molecule that exhibits an overall separation of charge due to its asymmetric atomic geometry and uneven electronegativity distribution.
+Nonpolar Molecule | A molecule where charge is distributed symmetrically, resulting in a net dipole moment of zero.
+Vector Sum | The mathematical addition of dipole moments; if the sum of all individual bond vectors is non-zero, the molecule is polar.
+
+--- Day 19: Classical Waves & Superposition ---
+Amplitude | The maximum absolute displacement or height of a wave profile measured from its flat equilibrium position.
+Wavelength | ($\lambda$) The spatial physical distance measured between two successive corresponding points of a wave, such as crest-to-crest.
+Frequency | ($\nu$) The number of complete wave cycles that pass a fixed point per unit of time; classically associated with the color of light.
+Wave Speed | ($c$) The constant speed at which electromagnetic waves travel through a vacuum ($3.00 \times 10^8 \text{ m/s}$).
+Principle of Superposition | The law stating that when waves overlap, the resulting total displacement is the exact algebraic sum of the individual displacements.
+Constructive Interference | A wave interaction occurring when waves arrive perfectly "in-phase" (crest-to-crest), combining into a single wave of higher total amplitude.
+Destructive Interference | A wave interaction occurring when waves arrive completely "out-of-phase" (crest-to-trough), canceling each other out to create a region of zero or diminished amplitude.
+Interference Pattern | A stable, alternating distribution of bright (constructive) and dark (destructive) regions produced by overlapping coherent waves.
+
+--- Day 20: The Quantum Nature of Light & Atoms ---
+Photon | ($\gamma$) A discrete, quantized packet of electromagnetic energy.
+Quantization | The constraint that a physical property (such as energy or angular momentum) can only change by specific discrete values rather than across a continuous scale.
+Wave-Particle Duality | The principle that all matter and radiation exhibit both wave and particle characteristics depending on how they are measured.
+Planck's Law | The principle that a photon's energy is directly proportional to its frequency and inversely proportional to its wavelength, expressed: $E = h\nu = \frac{hc}{\lambda}$
+Planck's Constant | ($h$) The fundamental proportionality constant relating photon energy to wave frequency.
+Energy Level | A specific, quantized state of energy that an electron can occupy within an atom, spanning from the stable *Ground State* to higher *Excited States*.
+Orbital | A probability function describing the three-dimensional spatial distribution where an electron is most likely to be found around the nucleus.
+Principal Quantum Number | ($n$) Defines the main electron shell or primary energy level; $n = 1, 2, 3 \dots$
+Angular Momentum Quantum Number | ($l$) Defines the geometric shape of the electron orbital ($s, p, d, f$).
+Magnetic Quantum Number | ($m_l$) Defines the spatial orientation of an orbital in three-dimensional space.
+Spin Quantum Number | ($m_s$) Defines the orientation of the electron's intrinsic angular momentum ("spin up" or "spin down").
+Selection Rules | Quantum mechanical constraints dictating which electronic transitions between energy levels are "allowed" or "forbidden."
+De Broglie Wavelength | The principle that matter (electrons) behaves like a wave, defined by the relation $\lambda = h/p$, where $h$ is Planck's constant and $p$ is momentum.
+Heisenberg Uncertainty Principle | The fundamental limit on the precision with which a particle's position ($x$) and momentum ($p$) can be known simultaneously, expressed: $\Delta x \Delta p \ge \frac{h}{4\pi}$
+Doppler Shift | The observed change in the frequency (or wavelength) of light emitted by a source moving relative to an observer; used in astronomy to determine if a star is moving toward (blueshift) or away from (redshift) us.
+
+--- Day 21: Stellar Spectra & Thermal Physics ---
+Absorption Spectrum | Dark gaps in a spectrum caused by cool gas absorbing specific photon wavelengths.
+Emission Spectrum | Bright lines produced when excited electrons drop to lower energy levels.
+Continuous Spectrum | An unbroken band of colors emitted by dense, opaque objects.
+Blackbody Radiation | Electromagnetic radiation from an idealized dense object, dependent only on temperature.
+Intensity | ($I$) The amount of energy measured per unit area; $I \propto T^4$ (Stefan-Boltzmann Law).
+Temperature | ($T$) A measure of average thermal energy; dictates the average energy of emitted photons.
+Wien's Law | The relationship where peak wavelength is inversely proportional to temperature: $\lambda_{\text{peak}} \propto 1/T$, or more precisely, mean photon energy $\langle E \rangle \propto T$.
+Ionization | The complete loss of an electron from an atom, a process that increases in likelihood with higher thermal temperatures.
+Spectroscopy | The branch of science concerned with the spectra of electromagnetic radiation as a function of its wavelength or frequency, in order to obtain information concerning the structure and properties of matter.
+
+--- Day 22: Molecular Photophysics & Jablonski Diagrams ---
+Jablonski Diagram | A vertical energy chart mapping the electronic and vibrational states of a molecule, used to trace how light is absorbed and emitted.
+Singlet State | ($S$) A state where electron spins are paired and opposite ($\uparrow\downarrow$).
+Triplet State | ($T$) A state where electron spins are parallel/mismatched ($\uparrow\uparrow$).
+Radiative Transition | Any energy jump that involves absorbing or emitting a photon; shown on a diagram as a *straight vertical arrow*.
+Non-Radiative Transition | Any energy loss that releases silent thermal vibrations (heat) instead of light; shown on a diagram as a *wavy arrow*.
+Internal Conversion | (IC) A rapid, non-radiative drop between two different states of the *same* spin type (e.g., singlet to singlet).
+Intersystem Crossing | (ISC) A non-radiative transition where a molecule hops between a singlet and a triplet state by flipping an electron's spin.
+Fluorescence | A rapid radiative transition where an electron drops down without changing spin, causing immediate light emission that stops when the source is removed.
+Phosphorescence | A delayed, spin-forbidden radiative transition where an electron trapped in a triplet state slowly flips its spin to drop back down, causing a persistent glow.
+Spin-Orbit Coupling | The influence of an atom's heavy nucleus on electron spin; high screening allows triplet states to form, while low screening prevents them.
+Stokes Shift | The phenomenon where emitted light is a lower energy than the energy of absorbed light.
+Quenching | Any non-radiative energy transfer that dissipates energy before it can be emitted as light.
+
+=== Unit 4: Condensed Matter Physics ===
+--- Day 24: Chemical Nomenclature ---
+Nomenclature | A collection of rules for naming chemical compounds.
+Cation | A positively charged ion; named first (e.g., $\text{Na}^+$, $\text{Ca}^{2+}$).
+Anion | A negatively charged ion; named second with an *-ide* suffix (e.g., $\text{Cl}^-$ as chloride).
+Ionic Compound | A compound formed by ions; named by cation then anion (e.g., $\text{NaCl}$ sodium chloride; $\text{MgCl}_2$ magnesium chloride).
+Variable Charge | A metal that forms multiple ions; indicated by Roman numerals (e.g., $\text{FeCl}_2$ iron(II) chloride; $\text{FeCl}_3$ iron(III) chloride).
+Molecular Compound | A compound of nonmetals; named using prefixes (e.g., $\text{CO}_2$ carbon dioxide; $\text{N}_2\text{O}_4$ dinitrogen tetroxide).
+Polyatomic Ion | An ion of multiple atoms; (e.g., $\text{SO}_4^{2-}$ sulfate; $\text{NO}_3^-$ nitrate).
+Hydrate | An ionic compound containing a specific number of water molecules (e.g., `CuSO4 · 5H2O` copper(II) sulfate pentahydrate).
+
+--- Day 25: Principles of Reaction Stoichiometry ---
+Stoichiometry | The quantitative relationships between the amounts of reactants used and products formed by a chemical reaction.
+Stoichiometric Coefficient | The number placed to the left of a formula in a balanced chemical equation, representing the relative number of molecules or moles involved.
+Balanced Equation | A chemical equation with equal numbers of atoms for each element involved in both the reactant and product sides.
+Reactants | The substances undergoing change; their formulas are placed on the left side of the equation.
+Products | The substances generated by the reaction; their formulas are placed on the right side of the equation.
+Activation Energy | The minimum amount of energy required to initiate a chemical or nuclear reaction by overcoming the energy barrier.
+Catalyst | A substance that increases the rate of a chemical reaction by providing an alternative pathway with a lower activation energy, without being consumed itself.
+Precipitation Reaction | A reaction in which dissolved substances react to form one (or more) solid products.
+Solubility | The maximum concentration of a substance that can be achieved under specified conditions.
+Soluble | Substances with relatively large solubilities.
+Insoluble | Substances with relatively low solubilities that readily precipitate from solution.
+
+--- Day 26: Organic Chemistry Foundations ---
+Organic Compound | A natural or synthetic compound containing carbon covalently bonded to hydrogen, and often oxygen, nitrogen, or other nonmetals.
+Hydrocarbon | An organic compound containing only carbon and hydrogen atoms.
+Skeletal Structure | (line-angle structure) Carbon atoms are not symbolized with a $C$, but represented by each end of a line or bend in a line. Hydrogen atoms $H$ are not drawn if they are attached to a carbon. Other atoms besides carbon and hydrogen are represented by their elemental symbols.
+Functional Group | A group of atoms that gives a molecule its characteristic properties.
+Hydroxyl Group | ($-OH$) A functional group found in alcohols (or phenol if attached to benzene).
+Alkane | A saturated hydrocarbon containing only single covalent bonds between carbon atoms, adopting a general formula of $C_nH_{2n+2}$.
+Alkenes | Unsaturated hydrocarbons containing at least one carbon-carbon double bond ($C=C$).
+Alkynes | Unsaturated hydrocarbons containing at least one carbon-carbon triple bond ($C\equiv C$).
+Carbonyl Group | ($C=O$) A functional group featuring a carbon atom double-bonded to an oxygen atom; serves as the reactive core of aldehydes and ketones.
+Carboxyl Group | ($-COOH$) A functional group consisting of a carbonyl group linked to a hydroxyl group, characteristic of carboxylic acids.
+Amine | An organic compound or functional group containing a basic nitrogen atom with a lone pair, structurally derived from ammonia ($NH_3$).
+Ester | An organic compound containing a functional group where a carbonyl carbon is bonded to an ether linkage ($-COO-$), often responsible for sweet scents.
+Amide | An organic functional group containing a carbonyl carbon linked directly to a nitrogen atom, forming the structural link in structural chains. A carboxylic acid and an amine have a net reaction that yields water and an amide.
+
+--- Day 28: BioChemistry & Polymers ---
+Monomer | A small, low-molecular-weight molecule that can bind covalently to other similar units to build an extended chain.
+Polymer | A large macromolecule composed of repeating structural units linked together by strong covalent chemical bonds.
+Amino Acid | An organic molecule containing an amine group, a carboxyl group, and a unique side chain, serving as the structural monomer of proteins.
+Protein | A long, folded chain of amino acids that performs the essential tasks of biological cells.
+Carbohydrates | Energy-storage molecules found in living matter; they are characterized by their ring-shaped structures and names that end in "-ose" (e.g., glucose, fructose).
+Peptide Bond | The rigid amide link formed via condensation between the carboxyl group of one amino acid and the amino group of another.
+Nucleotide | The structural monomer of nucleic acids (DNA/RNA), consisting of a nitrogenous base, a pentose sugar, and a phosphate group.
+Fat | An ester composed of glycerol and a long-chain carboxylic acid.
+
+--- Day 30: Thermodynamics: Energy, Heat, and Phase ---
+Temperature | ($T$) A macroscopic measure of the average kinetic energy of particles.
+  - **Kelvin (K):** The SI base unit; absolute scale where 0 K is absolute zero.
+  - **Celsius ($^\circ$C):** Scale defined by water phase transitions; $T(K) = T(^\circ C) + 273.15$.
+Internal Energy | ($U$) The sum of all microscopic kinetic and potential energies within a system.
+Heat | ($Q$) Energy transferred between systems due to a temperature difference.
+  - **Sensible Heat:** $Q = mc\Delta T$, where $c$ is *specific heat* (J/kg$\cdot$K).
+  - **Phase Change:** $Q = \pm mL$, where $L_f$ (fusion) or $L_v$ (vaporization) is latent heat. Use $(+)$ for energy absorbed, $(-)$ for released.
+Work | ($W$) Energy transfer via mechanical force over a distance. In gases, $W = -P\Delta V$.
+Calorimetry | The experimental process of measuring the heat transferred during physical or chemical processes (often using $Q_{\text{gained}} + Q_{\text{lost}} = 0$).
+Heat Transfer Methods |
+  - **Conduction:** Energy transfer through direct molecular collision.
+  - **Convection:** Energy transfer via bulk fluid motion.
+  - **Radiation:** Energy transfer via electromagnetic waves.
+The Laws of Thermodynamics |
+  - **1st Law:** $\Delta U = Q + W$ (Energy conservation).
+  - **2nd Law:** Entropy always increases; heat flows spontaneously from hot to cold.
+  - **3rd Law:** As $T \to 0$ K, entropy approaches a constant minimum.
+Entropy | ($S$) A measure of thermal disorder or unavailable energy.
+
+--- Day 31: Inorganic Chemistry & Crystalline Physics ---
+Crystalline Solid | A solid material whose constituent atoms or molecules are arranged in a highly ordered, predictable repeating pattern.
+Amorphous Solid | A solid that lacks an ordered internal structure, with randomly distributed particles like glass.
+Crystal Lattice | The infinite, three-dimensional geometric framework or "grid" showing the positions of atoms in a crystal.
+Lattice Point | A specific position or intersection on a crystal lattice where an atom, ion, or molecule sits.
+Unit Cell | The smallest identical repeating block of a crystal lattice that contains its complete geometric pattern.
+Simple Cubic (SC) | The most basic unit cell structure, featuring a cube with atoms located only at the eight corners.
+Body-Centered Cubic (BCC) | A cubic structure featuring atoms at all eight corners plus one lone atom dead center.
+Face-Centered Cubic (FCC) | A cubic structure featuring atoms at all corners plus an atom centered on each flat face.
+# Hexagonal Closest-Packed (HCP) | A non-cubic structure utilizing a repeating two-layer (ABAB) pattern.
+# Diamond Cubic | A complex, open-framework structure where each atom is bonded to four neighbors.
+Coordination Number | The total number of immediate neighbor atoms that a single central atom physically touches in a lattice.
+Corner Atom Fraction | An atom sitting on a unit cell corner; it is shared by 8 cells, contributing exactly $1/8$ of its volume to each.
+Face Atom Fraction | An atom sitting on a flat face; it is shared by 2 cells, contributing exactly $1/2$ of its volume to each.
+Net Atoms per Cell | The total equivalent number of full atoms inside a unit cell after summing all fractional pieces.
+Packing Fraction | ($\eta$) The percentage of a unit cell's total volume that is physically occupied by atoms rather than empty space: $\eta = N_{\text{atoms}}\frac{V_{\text{atom}}}{V_{\text{unit cell}}}$. Packing Fractions ($\eta$): HCP/FCC (74%), BCC (68%), Simple Cubic (52%), Diamond Cubic (34%).
+
+=== Unit 5: Nuclear & Particle Physics ===
+--- Day 33: Particle and Quasiparticle Interactions ---
+Particle | An indivisible, fundamental building block of nature (e.g., electron, photon) that exists independently.
+Quasiparticle | A "particle-like" entity that emerges from the collective movement of many real particles in a solid.
+Antimatter | Matter consisting of particles that have the same mass but opposite charge (or other quantum properties) of ordinary matter; when it meets matter, it annihilates into energy.
+Phonon | ($\phi$) (Quasiparticle): A packet of vibrational energy moving through a solid's crystal structure.
+Exciton | ($\chi$) (Quasiparticle): An electron and a vacancy (hole) bound together; carries energy but no charge.
+Hole | (Quasiparticle): A missing electron in a material; acts as a mobile positive charge.
+Positron | ($\beta^+$) (Fundamental): The antimatter version of an electron; has the same mass but opposite charge.
+Photon | ($\gamma$): A quantum of electromagnetic radiation; the force carrier for the electromagnetic interaction.
+Neutrino | ($\nu$): A nearly massless, electrically neutral fundamental particle; vital to energy transport in stars.
+Nucleon | A collective term for the protons and neutrons that make up the atomic nucleus.
+Feynman Diagram | A pictorial representation used to visualize interactions (scattering, decay, annihilation) between particles and quasiparticles.
+
+--- Day 34: Nuclear Physics ---
+Atomic Number | ($Z$): The number of protons in the nucleus of an atom; defines the identity of the element.
+Mass Number | ($A$): The total number of protons plus neutrons in the nucleus (the total number of nucleons).
+Neutron Number | ($N = A - Z$): The number of neutrons in the nucleus of an atom.
+Element | A substance in which all the atoms have the same number of protons (the same atomic number, $Z$, such as Hydrogen, Helium, etc.).
+Ion | An atom or particle that has gained or lost electrons, resulting in a net positive or negative electrical charge.
+Isotope | Atoms of the same element that have the same number of protons ($Z$) but different numbers of neutrons ($N$). Radioactive isotopes (radioisotopes) are unstable isotopes that spontaneously decay.
+Atomic Mass | The average mass of an atom of an element, measured in atomic mass units ($\text{u}$), taking into account the natural abundance of its isotopes.
+Radioactivity | The spontaneous process by which an unstable atomic nucleus undergoes a change and releases energy by emitting particles or radiation.
+Alpha Decay | ($\alpha$) The disintegration of a heavy nucleus into a lighter nucleus of a different element by the emission of an alpha particle, which is a helium nucleus ($^{4}_{2}\mathrm{He}$).
+Beta Decay | ($\beta^-$ or $\beta^+$) A type of radioactive decay in which a beta particle (an electron or a positron) and a neutrino are emitted from an atomic nucleus, changing a neutron into a proton (or vice versa).
+Gamma Decay | ($\gamma$) The emission of a high-energy photon (gamma ray) from an excited nucleus, lowering its energy state without changing its atomic or mass numbers.
+Nuclear Conservation Rules | In any nuclear decay equation, the sum of the mass numbers ($A$) must be identical on both sides of the reaction arrow, and the sum of the atomic numbers ($Z$) must balance across both sides.
+Radioactive Instability Criteria | A nucleus is naturally unstable and radioactive if it meets any of the following structural thresholds:
+  - Its atomic number is strictly greater than 83 ($Z > 83$).
+  - It has fewer neutrons than protons ($N < Z$), with the exceptions of $^{1}_{1}\mathrm{H}$ and $^{3}_{2}\mathrm{He}$.
+  - It is an odd–odd nucleus containing an odd number of protons and an odd number of neutrons, with the exceptions of $^{2}_{1}\mathrm{H}$, $^{6}_{3}\mathrm{Li}$, $^{10}_{5}\mathrm{B}$, and $^{14}_{7}\mathrm{N}$.
+Half-Life | ($T_{1/2}$): The time required for exactly half of the radioactive nuclei in a given sample to undergo decay. The remaining amount of a sample $N$ is modeled by $N = N_0 \left(\frac{1}{2}\right)^n$, where:
+  - $N_0$ is the initial (starting) amount of the radioactive sample.
+  - $N$ is the final (remaining) amount of the sample after time has passed.
+  - $n$ is the number of half-lives that have elapsed ($n = \frac{t}{T_{1/2}}$).
+  - $t$ is the total amount of time that has passed.
+  - $T_{1/2}$ is the half-life duration of the specific substance (measured in the same units as $t$).
+Radioactive Dating | (Radiometric Dating): A technique used to determine the absolute age of a material by measuring the relative abundances of a radioactive parent isotope and its stable daughter decay products based on a known *half-life*.
+
+--- Day 35: Nuclear Stoichiometry ---
+Nuclear Fission | The process in which a heavy, unstable nucleus splits into two or more smaller, lighter nuclei, releasing a large amount of energy and free neutrons.
+Nuclear Fusion | The process in which two light atomic nuclei combine (fuse) to form a single, heavier nucleus, releasing massive amounts of energy; this is the core process that powers stars.
+Mass Defect | The difference between the total mass of an individual atomic nucleus and the combined masses of its constituent protons and neutrons. This missing mass is converted into nuclear binding energy.
+Chain Reaction | A self-sustaining series of nuclear fissions where the neutrons released in one reaction step trigger further fissions in neighboring nuclei.
+Critical Mass | The minimum amount of fissionable material required to sustain a self-keeping nuclear chain reaction.
+Nuclear Stoichiometry Principle | In any nuclear reaction (decay, fission, or fusion), the total mass number ($A$) and the total atomic number ($Z$) must be perfectly conserved. The sum of the top numbers on the reactant side must equal the sum of the top numbers on the product side, and the same must hold true for the bottom numbers.
+
+--- Day 36: Nucleosynthesis I — Stellar Life ---
+Nucleosynthesis | The cosmic process by which new atomic nuclei are created from pre-existing nucleons (protons and neutrons).
+Lithium Burning | A low-temperature fusion process that destroys lithium. It occurs only in low-mass objects and serves as the primary test to identify **Brown Dwarfs** ("failed stars" with masses less than 8% of the Sun).
+Proton-Proton (p-p) Chain | The dominant nuclear fusion pathway by which **Low-Mass Stars** (like our Sun, up to about 1.3 solar masses) steadily fuse hydrogen into helium during their long, stable lifespans.
+CNO Cycle | (Carbon-Nitrogen-Oxygen): A rapid, high-temperature nuclear fusion process dominant in **High-Mass Stars** (stars heavier than 1.3 solar masses) that rapidly converts hydrogen into helium using heavier element catalysts.
+Triple-Alpha Process | The fusion of helium into carbon that occurs in the cores of **Aging Low- and High-Mass Stars** as they exit the main sequence and swell into **Red Giants**.
+Alpha Process | A series of fusion reactions where evolving **Massive Stars** (greater than 8 solar masses) capture alpha particles ($^{4}_{2}\mathrm{He}$) to construct heavier, even-numbered elements (like Oxygen, Neon, and Magnesium).
+
+--- Day 37: Nucleosynthesis II — Advanced Burning & Cosmic Death ---
+Advanced Core Burning | The successive, rapid stages of fusion (Carbon, Neon, Oxygen, and Silicon burning) that occur exclusively in the hyper-dense layered cores of dying **Supergiant Stars** (stars with starting masses greater than 8 solar masses).
+Iron Bottleneck | The energetic dead-end of standard fusion. Iron ($^{56}_{26}\mathrm{Fe}$) has the highest binding energy per nucleon; fusing it consumes energy rather than releasing it, triggering a catastrophic core collapse in **Supernovae**.
+S-Process | (Slow Neutron Capture): The slow absorption of free neutrons occurring primarily inside **Low-to-Intermediate Mass Stars** (between 0.6 and 8 solar masses) during their final Asymptotic Giant Branch (AGB) phase, building elements up to bismuth.
+R-Process | (Rapid Neutron Capture): An intense, explosive flood of neutrons occurring only during extreme cosmic catastrophes—**Core-Collapse Supernovae** or **Neutron Star Mergers**—instantly forging the heaviest elements like gold and uranium.
+Photodisintegration | An extreme process where intense gamma-ray photons physically smash atomic nuclei apart into smaller fragments, occurring in the final fractions of a second before a **Massive Star explodes**.
+
+--- Day 38: The Standard Model ---
+Elementary Particle | A subatomic particle that cannot be split into smaller components; the fundamental building blocks of the universe.
+Quarks | Upright, elementary particles that combine to form composite particles called hadrons (such as protons and neutrons). They are bound together by the strong force.
+Leptons | A family of elementary particles that do not experience the strong nuclear force, including the familiar **Electron** ($e^-$) and the nearly massless **Neutrino** ($\nu$).
+Gauge Bosons | The force-carrying particles of nature that act as the "messengers" for three of the fundamental interactions (Photons for electromagnetism, Gluons for the strong force, and W/Z bosons for the weak force).
+Higgs Boson | (Scalar Boson): An elementary particle associated with the Higgs field, which permeates space and transfers mass to other elementary particles.
+Four Fundamental Forces | The universal interactions that govern all matter: **Gravity** (mass attraction), **Electromagnetism** (charge interaction), the **Strong Force** (holding atomic nuclei together), and the **Weak Force** (governing radioactive decay).
+
+--- Day 39: Cosmology ---
+Cosmology | The quantitative study of the origin, evolution, large-scale structure, and ultimate fate of the universe as a whole.
+Hubble–Lemaître Law | The observation that distant galaxies are moving away from Earth at speeds proportional to their distance, demonstrating that space itself is expanding.
+Cosmic Microwave Background | (CMB): A faint, uniform background glow of microwave radiation filling all of space. It is interpreted in standard cosmology as the fossilized heat signature left over from the early, hot phase of the universe.
+Dark Matter | A theoretical construct postulated to explain why galaxies rotate much faster than they should. It does not emit or absorb light, and its presence is only inferred indirectly through its gravitational pull on visible matter.
+Dark Energy | A mysterious, hypothetical energy pressure filling all of space that is currently causing the expansion of the universe to accelerate (speed up) over time rather than slow down.
+The Λ-CDM Model | (Lambda Cold Dark Matter): The standard mathematical model of modern cosmology. It uses the laws of physics to describe a universe composed of roughly 68% Dark Energy, 27% Dark Matter, and only 5% normal matter (stars, planets, and people).
