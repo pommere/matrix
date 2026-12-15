@@ -529,6 +529,134 @@ def build_latex_document(
 """
 
 
+def build_bubble_sheet_latex(
+    questions: list,
+    institution: str,
+    course_header: str,
+    quiz_title: str,
+    form_label: str,
+    show_rubric: bool,
+    answer_key: bool,
+    rows_per_col: int = 25,
+    cols_per_page: int = 3,
+) -> str:
+    title_suffix = " -- Answer Sheet (KEY)" if answer_key else " -- Answer Sheet"
+    inst_tex = md_to_latex(institution)
+    course_tex = md_to_latex(course_header)
+    title_tex = md_to_latex(quiz_title + title_suffix)
+    form_tex = md_to_latex(form_label.strip()) if form_label.strip() else ""
+
+    letters = ["A", "B", "C", "D", "E"]
+    mc_counts = [len(q["choices"]) for q in questions if q["format"] == "mc"]
+    n_cols_choices = max(mc_counts) if mc_counts else 4
+
+    rubric_note = (
+        r"\noindent\small\textbf{Directions:} Completely fill in the bubble(s) for each question. "
+        r"(Up to two bubbles may be filled for partial credit per exam rubric.)"
+        if show_rubric
+        else r"\noindent\small\textbf{Directions:} Use pencil or dark ink to completely fill in the best choice for each question."
+    )
+
+    col_tables = []
+    col_spec = "@{}r@{\\hspace{0.75em}}" + "@{\\hspace{0.50em}}".join(["c"] * n_cols_choices) + "@{}"
+    header_cells = ["\\textbf{\\#}"] + [f"\\textbf{{{letters[i]}}}" for i in range(n_cols_choices)]
+    header_line = " & ".join(header_cells) + r" \\ \hline"
+
+    for start in range(0, len(questions), rows_per_col):
+        chunk = questions[start : start + rows_per_col]
+        row_lines = [header_line]
+        for idx_in_col, q in enumerate(chunk, start=1):
+            is_five_break = (idx_in_col % 5 == 0) and (idx_in_col < len(chunk))
+            end_cmd = r" \\[0.42em]" if is_five_break else r" \\"
+            if q["format"] == "mc":
+                cells = [f"\\textbf{{{q['num']}.}}"]
+                for i in range(n_cols_choices):
+                    if i < len(q["choices"]):
+                        b = r"\filledbubble" if (answer_key and i == q["correct_index"]) else r"\emptybubble"
+                        cells.append(b)
+                    else:
+                        cells.append("")
+                row_lines.append("  " + " & ".join(cells) + end_cmd)
+            else:
+                if answer_key:
+                    ans = md_to_latex(q["answer_text"])
+                    row_lines.append(
+                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{p{{1.20in}}}}{{{ans}}}{end_cmd}"
+                    )
+                else:
+                    row_lines.append(
+                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{l}}{{\\rule{{1.15in}}{{0.4pt}}}}{end_cmd}"
+                    )
+
+        col_tables.append(
+            f"\\begin{{tabular}}[t]{{{col_spec}}}\n"
+            + "\n".join(row_lines)
+            + "\n\\end{tabular}"
+        )
+
+    page_blocks = []
+    for p_start in range(0, len(col_tables), cols_per_page):
+        p_cols = col_tables[p_start : p_start + cols_per_page]
+        gap = r"\hspace{0.40in}" if len(p_cols) == 3 else r"\hspace{0.75in}"
+        page_blocks.append(
+            "\\begin{center}\n" + f"\n{gap}\n".join(p_cols) + "\n\\end{center}"
+        )
+
+    grid_body = "\n\\newpage\n".join(page_blocks)
+    form_line = rf"\textbf{{FORM:}} {form_tex} \qquad " if form_tex else ""
+
+    return rf"""\documentclass[10pt,letterpaper]{{article}}
+\usepackage[utf8]{{inputenc}}
+\usepackage[T1]{{fontenc}}
+\usepackage{{lmodern}}
+\usepackage{{microtype}}
+\usepackage{{amsmath,amssymb}}
+\usepackage[nointegrals]{{wasysym}}
+\usepackage{{geometry}}
+\usepackage{{fancyhdr}}
+
+\geometry{{letterpaper, top=0.65in, bottom=0.60in, left=0.65in, right=0.65in, headheight=15pt, headsep=14pt}}
+
+\newcommand{{\emptybubble}}{{\raisebox{{-0.12ex}}{{\Circle}}}}
+\newcommand{{\filledbubble}}{{\raisebox{{-0.12ex}}{{\CIRCLE}}}}
+
+\pagestyle{{fancy}}
+\fancyhf{{}}
+\fancyhead[L]{{{inst_tex}}}
+\fancyhead[R]{{{course_tex}}}
+\fancyfoot[R]{{Page \thepage}}
+\renewcommand{{\headrulewidth}}{{0.4pt}}
+\renewcommand{{\footrulewidth}}{{0pt}}
+
+\setlength{{\parindent}}{{0pt}}
+\renewcommand{{\arraystretch}}{{1.22}}
+
+\begin{{document}}
+
+\noindent
+\begin{{minipage}}[t]{{0.73\textwidth}}
+  {{\Large\bfseries {title_tex}}}\\[0.65em]
+  \textbf{{NAME:}} \rule{{2.55in}}{{0.4pt}}\\[0.55em]
+  \textbf{{STUDENT ID:}} \rule{{1.65in}}{{0.4pt}} \qquad {form_line}\textbf{{DATE:}} \rule{{0.95in}}{{0.4pt}}
+\end{{minipage}}%
+\hfill
+\begin{{minipage}}[t]{{0.24\textwidth}}
+  \raggedleft
+  \fbox{{\parbox{{1.45in}}{{\centering\vspace{{0.25em}}\textbf{{SCORE}}\\[0.55em]\rule{{0.60in}}{{0.4pt}} / \rule{{0.45in}}{{0.4pt}}\vspace{{0.25em}}}}}}
+\end{{minipage}}
+
+\vspace{{0.65em}}
+{rubric_note}
+\vspace{{0.35em}}
+\noindent\rule{{\linewidth}}{{0.4pt}}
+\vspace{{0.45em}}
+
+{grid_body}
+
+\end{{document}}
+"""
+
+
 def compile_latex_to_pdf(tex_source: str):
     pdflatex_bin = shutil.which("pdflatex")
     if not pdflatex_bin:
@@ -556,7 +684,7 @@ def compile_latex_to_pdf(tex_source: str):
 
 
 def clear_compiled_pdfs():
-    for k in ("student_pdf", "key_pdf", "pdf_err"):
+    for k in ("student_pdf", "key_pdf", "bubble_pdf", "bubble_key_pdf", "pdf_err"):
         st.session_state.pop(k, None)
 
 
@@ -614,6 +742,7 @@ with st.sidebar:
     show_form_in_header = st.checkbox("Append Form version to right header", value=False)
     show_rubric = st.checkbox("Include partial-credit bubble rubric", value=True)
     compact_grid = st.checkbox("Use 2×2 grid for short choices", value=True)
+    include_bubble_sheet = st.checkbox("Include Scantron-style bubble sheet", value=True)
 
     st.divider()
     st.header("3. Scope, Length & Difficulty")
@@ -792,13 +921,45 @@ with tab_preview:
         answer_key=True,
     )
 
-    if st.button("📄 Compile Student PDF & Answer Key PDF", type="primary", use_container_width=True):
+    if include_bubble_sheet:
+        bubble_tex = build_bubble_sheet_latex(
+            st.session_state.questions,
+            institution,
+            effective_course_header,
+            quiz_title,
+            form_label,
+            show_rubric,
+            answer_key=False,
+        )
+        bubble_key_tex = build_bubble_sheet_latex(
+            st.session_state.questions,
+            institution,
+            effective_course_header,
+            quiz_title,
+            form_label,
+            show_rubric,
+            answer_key=True,
+        )
+
+    compile_label = (
+        "📄 Compile Exam, Key & Bubble Sheet PDFs"
+        if include_bubble_sheet
+        else "📄 Compile Student PDF & Answer Key PDF"
+    )
+    if st.button(compile_label, type="primary", use_container_width=True):
         with st.spinner("Compiling LaTeX..."):
             s_pdf, s_err = compile_latex_to_pdf(student_tex)
             k_pdf, k_err = compile_latex_to_pdf(key_tex)
             st.session_state.student_pdf = s_pdf
             st.session_state.key_pdf = k_pdf
-            st.session_state.pdf_err = s_err or k_err
+            err = s_err or k_err
+            if include_bubble_sheet:
+                b_pdf, b_err = compile_latex_to_pdf(bubble_tex)
+                bk_pdf, bk_err = compile_latex_to_pdf(bubble_key_tex)
+                st.session_state.bubble_pdf = b_pdf
+                st.session_state.bubble_key_pdf = bk_pdf
+                err = err or b_err or bk_err
+            st.session_state.pdf_err = err
 
     if st.session_state.get("pdf_err"):
         st.warning(st.session_state["pdf_err"])
@@ -816,6 +977,19 @@ with tab_preview:
     with d4:
         st.download_button("⬇️ Key LaTeX (.tex)", key_tex, f"{safe_slug}_KEY.tex", "text/plain", use_container_width=True)
 
+    if include_bubble_sheet:
+        b1, b2, b3, b4 = st.columns(4)
+        with b1:
+            if st.session_state.get("bubble_pdf"):
+                st.download_button("⬇️ Bubble Sheet (.pdf)", st.session_state["bubble_pdf"], f"{safe_slug}_BUBBLES.pdf", "application/pdf", use_container_width=True)
+        with b2:
+            if st.session_state.get("bubble_key_pdf"):
+                st.download_button("⬇️ Bubble Key (.pdf)", st.session_state["bubble_key_pdf"], f"{safe_slug}_BUBBLES_KEY.pdf", "application/pdf", use_container_width=True)
+        with b3:
+            st.download_button("⬇️ Bubble LaTeX (.tex)", bubble_tex, f"{safe_slug}_BUBBLES.tex", "text/plain", use_container_width=True)
+        with b4:
+            st.download_button("⬇️ Bubble Key LaTeX (.tex)", bubble_key_tex, f"{safe_slug}_BUBBLES_KEY.tex", "text/plain", use_container_width=True)
+
     # Quick-grade strip
     quick_key = "  ·  ".join(
         f"**{q['num']}:** {letters[q['correct_index']]}" if q["format"] == "mc" else f"**{q['num']}:** {q['term']}"
@@ -823,9 +997,18 @@ with tab_preview:
     )
     st.info(f"**Quick Answer Key:** {quick_key}")
 
-    if HAS_ST_PDF and st.session_state.get("student_pdf"):
+    if HAS_ST_PDF and (st.session_state.get("student_pdf") or st.session_state.get("bubble_pdf")):
         with st.expander("👁️ Inline PDF Preview", expanded=True):
-            st.pdf(st.session_state["student_pdf"], height=650)
+            if st.session_state.get("student_pdf") and st.session_state.get("bubble_pdf"):
+                p_tab1, p_tab2 = st.tabs(["Exam PDF", "Bubble Sheet PDF"])
+                with p_tab1:
+                    st.pdf(st.session_state["student_pdf"], height=650)
+                with p_tab2:
+                    st.pdf(st.session_state["bubble_pdf"], height=650)
+            elif st.session_state.get("student_pdf"):
+                st.pdf(st.session_state["student_pdf"], height=650)
+            elif st.session_state.get("bubble_pdf"):
+                st.pdf(st.session_state["bubble_pdf"], height=650)
 
     # Clean math-rendered card preview
     for q in st.session_state.questions:
