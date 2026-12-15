@@ -1,160 +1,122 @@
 import os
 import re
 import glob
-import json
 import zlib
 import shutil
 import random
 import tempfile
+import importlib.util
 import subprocess
 import streamlit as st
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DECKS_DIR = os.path.join(BASE_DIR, "decks")
 LOGO_PATH = os.path.join(BASE_DIR, "cofo-logo.jpg")
+HAS_ST_PDF = hasattr(st, "pdf") and importlib.util.find_spec("streamlit_pdf") is not None
 
 st.set_page_config(
-    page_title="PHY 10x4 Quiz & Exam Generator",
+    page_title="Lexicon Quiz & Exam Generator",
     page_icon=LOGO_PATH if os.path.exists(LOGO_PATH) else "📝",
     layout="wide",
 )
 
 
 # ---------------------------------------------------------------------------
-# 1. Vocab Parser (Compatible with vocab.txt)
+# 1. Agnostic Deck Discovery & Parser (decks/*.txt)
 # ---------------------------------------------------------------------------
-@st.cache_data
-def parse_vocab_txt(text: str):
-    entries = []
-    current_unit = "General"
-    current_day = ""
-    current_day_num = None
-    skip_continuations = False
-
-    for raw_line in text.splitlines():
-        stripped = raw_line.strip()
-        if not stripped or stripped.startswith(("#", "%")):
-            if not raw_line.startswith((" ", "\t")) and "|" in stripped:
-                skip_continuations = True
-            continue
-
-        if stripped.startswith("===") and stripped.endswith("==="):
-            current_unit = stripped.strip("=").strip()
-            skip_continuations = False
-        elif stripped.startswith("---") and stripped.endswith("---"):
-            current_day = stripped.strip("-").strip()
-            m_day = re.match(r"Day\s+(\d+)", current_day)
-            current_day_num = int(m_day.group(1)) if m_day else None
-            skip_continuations = False
-        elif raw_line.startswith((" ", "\t")):
-            if skip_continuations or not entries:
-                continue
-            prev_def = entries[-1]["definition"]
-            entries[-1]["definition"] = f"{prev_def}\n{stripped}" if prev_def else stripped
-        elif "|" in stripped:
-            skip_continuations = False
-            term, definition = stripped.split("|", 1)
-            entries.append(
-                {
-                    "unit": current_unit,
-                    "day": current_day,
-                    "day_num": current_day_num,
-                    "term": term.strip(),
-                    "definition": definition.strip(),
-                    "is_summary_only": definition.strip() == "",
-                }
-            )
-    return entries
+def extract_deck_metadata(text: str, fallback_title: str) -> dict:
+    meta = {
+        "title": fallback_title,
+        "course": "Course – Quiz / Exam",
+        "institution": "Institution Name",
+    }
+    for raw_line in text.splitlines()[:25]:
+        m = re.match(r"^#\s*(Title|Course|Institution)\s*:\s*(.+)$", raw_line.strip(), re.IGNORECASE)
+        if m:
+            meta[m.group(1).lower()] = m.group(2).strip()
+    return meta
 
 
-def find_local_vocab_file():
-    preferred = os.path.join(BASE_DIR, "vocab.txt")
-    if os.path.exists(preferred):
-        return preferred
-    for path in sorted(glob.glob(os.path.join(BASE_DIR, "*.txt")) + glob.glob("*.txt")):
+def discover_decks() -> dict:
+    """Return {display_label: file_path} for valid decks in decks/ (or root fallback)."""
+    candidates = []
+    if os.path.isdir(DECKS_DIR):
+        candidates.extend(sorted(glob.glob(os.path.join(DECKS_DIR, "*.txt"))))
+    for p in sorted(glob.glob(os.path.join(BASE_DIR, "*.txt"))):
+        if os.path.basename(p).lower() not in {"requirements.txt", "packages.txt"}:
+            candidates.append(p)
+
+    decks = {}
+    for path in candidates:
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as f:
                 sample = f.read(4000)
             if "===" in sample and "|" in sample:
-                return path
+                stem_name = os.path.splitext(os.path.basename(path))[0].replace("_", " ").replace("-", " ").title()
+                meta = extract_deck_metadata(sample, stem_name)
+                label = meta["title"]
+                if label in decks:
+                    label = f"{label} ({os.path.basename(path)})"
+                decks[label] = path
         except OSError:
             pass
-    return None
+    return decks
+
+
+@st.cache_data
+def parse_deck_txt(text: str):
+    entries = []
+    current_unit = "General"
+    current_topic = ""
+
+    for raw_line in text.splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith(("#", "%")):
+            continue
+        if stripped.startswith("===") and stripped.endswith("==="):
+            current_unit = stripped.strip("=").strip()
+        elif stripped.startswith("---") and stripped.endswith("---"):
+            current_topic = stripped.strip("-").strip()
+        elif "|" in stripped:
+            term, definition = stripped.split("|", 1)
+            term, definition = term.strip(), definition.strip()
+            if term and definition:
+                entries.append(
+                    {
+                        "unit": current_unit,
+                        "topic": current_topic,
+                        "term": term,
+                        "definition": definition,
+                    }
+                )
+    return entries
 
 
 # ---------------------------------------------------------------------------
-# 2. Definition Cleaning, Condensing & Leak Protection
+# 2. Subject-Agnostic Phrasing & Distractor Engine
 # ---------------------------------------------------------------------------
 LEADING_TAG_RE = re.compile(r"^\s*(?:\[([^\]]+)\]\s*:?|\(([^)]+)\)\s*:?)\s*")
 
+GENERIC_WORDS = {
+    "force", "energy", "motion", "unit", "number", "numbers", "law", "laws",
+    "principle", "theory", "model", "method", "system", "state", "mass", "wave",
+    "field", "charge", "bond", "group", "rule", "rules", "effect", "process",
+    "point", "value", "scale", "constant", "matter", "light", "order", "event",
+}
+
 
 def split_symbol_tag(definition: str):
-    """Return (leading_tag, primary_single_line_def, full_def)."""
-    lines = [ln.strip() for ln in definition.splitlines() if ln.strip()]
-    first_line = lines[0] if lines else ""
-    m = LEADING_TAG_RE.match(first_line)
+    m = LEADING_TAG_RE.match(definition)
     if not m:
-        return "", first_line, definition.strip()
+        return "", definition.strip()
     tag = (m.group(1) or m.group(2) or "").strip()
-    rest_first = first_line[m.end():].strip()
-    rest_full = "\n".join([rest_first] + lines[1:]).strip()
-    return tag, rest_first, rest_full
-
-
-def strip_example_parens(text: str) -> str:
-    """Safely strip '(e.g., ...)' or '(such as ...)' even with nested parens like copper(II)."""
-    triggers = ("(e.g.", "(eg.", "(such as", "(for example")
-    out = []
-    i = 0
-    n = len(text)
-    while i < n:
-        lower_slice = text[i:].lower()
-        if any(lower_slice.startswith(t) for t in triggers):
-            depth = 0
-            j = i
-            while j < n:
-                if text[j] == "(":
-                    depth += 1
-                elif text[j] == ")":
-                    depth -= 1
-                    if depth == 0:
-                        j += 1
-                        break
-                j += 1
-            # Remove preceding space if any
-            if out and out[-1] == " ":
-                out.pop()
-            i = j
-            continue
-        out.append(text[i])
-        i += 1
-    return re.sub(r"\s{2,}", " ", "".join(out)).strip()
-
-
-def condense_definition(primary_def: str, max_len: int = 120) -> str:
-    """Shorten a definition cleanly for concise Term -> Definition MC choices."""
-    s = strip_example_parens(primary_def)
-    # Trim secondary commentary after semicolon if the first clause is already substantive
-    if ";" in s:
-        before, _ = s.split(";", 1)
-        # Only split if math $...$ signs are balanced in the first half
-        if len(before.strip()) >= 35 and before.count("$") % 2 == 0:
-            s = before.strip()
-
-    s = re.sub(r"\s+([.,;:])", r"\1", s).strip()
-    if s and s[-1] not in ".?!":
-        s += "."
-    if len(s) > max_len:
-        # Try stripping trailing ", often ..." or ", which ..."
-        s_short = re.sub(r",\s+(?:often|usually|typically|commonly|meaning)\b[^.]*\.$", ".", s)
-        if len(s_short) <= max_len:
-            return s_short
-    return s
+    return tag, definition[m.end():].strip()
 
 
 def format_term_with_tag(term: str, tag: str, include_tag: bool) -> str:
     if not include_tag or not tag:
         return term
-    if "=" in tag or len(tag) > 18 or "measured in" in tag.lower():
+    if "=" in tag or len(tag) > 16 or "measured in" in tag.lower():
         return term
     return f"{term} [{tag}]"
 
@@ -166,17 +128,7 @@ def is_likely_plural(term: str) -> bool:
     return last.endswith("s")
 
 
-GENERIC_WORDS = {
-    "force", "energy", "motion", "unit", "number", "numbers", "law", "laws",
-    "principle", "theory", "model", "method", "system", "state", "mass", "wave",
-    "field", "charge", "bond", "group", "rule", "rules", "effect", "process",
-    "point", "value", "scale", "constant", "matter", "light", "atomic", "nuclear",
-    "chemical", "electric", "magnetic", "thermal", "potential", "kinetic",
-}
-
-
 def stem_leaks_term(term: str, stem: str) -> bool:
-    """Detect if the stem accidentally contains the target term or a giveaway word from it."""
     stem_low = stem.lower()
     term_low = term.lower()
     if term_low in stem_low:
@@ -187,14 +139,8 @@ def stem_leaks_term(term: str, stem: str) -> bool:
     return False
 
 
-# ---------------------------------------------------------------------------
-# 3. Smart Grammar-Aware Phrasing Engine
-# ---------------------------------------------------------------------------
-def smart_def_to_stem(term: str, primary_def: str, full_def: str, rng: random.Random) -> str:
-    if not primary_def and "\n" in full_def:
-        return f"Which key term corresponds to the following summary?\n\n{full_def}"
-
-    body = primary_def.strip()
+def smart_def_to_stem(term: str, clean_def: str, rng: random.Random) -> str:
+    body = clean_def.strip()
     body_no_dot = body[:-1] if body.endswith(".") else body
     verb = "are" if is_likely_plural(term) else "is"
 
@@ -203,44 +149,33 @@ def smart_def_to_stem(term: str, primary_def: str, full_def: str, rng: random.Ra
         qty, rest = m_si.group(1).strip(), m_si.group(2).strip()
         return f"Which SI base unit is used for {qty} and {rest[0].lower() + rest[1:]}?"
 
-    m_der = re.match(r"^The derived unit of\s+([^;(]+)(\([^)]+\))?;\s*(.+)$", body_no_dot, re.IGNORECASE)
-    if m_der:
-        qty = m_der.group(1).strip()
-        rest = m_der.group(3).strip()
-        return f"Which derived unit measures {qty} and {rest[0].lower() + rest[1:]}?"
-
-    m_pref = re.match(r"^A metric prefix representing\s+(.+)$", body_no_dot, re.IGNORECASE)
+    m_pref = re.match(r"^A metric prefix (?:meaning|representing)\s+(.+)$", body_no_dot, re.IGNORECASE)
     if m_pref:
-        rest = m_pref.group(1).strip().replace("; ", ", ")
-        return f"Which metric prefix represents {rest}?"
+        return f"Which metric prefix represents {m_pref.group(1).strip()}?"
 
-    m_law = re.match(
-        r"^The\s+(?:[A-Za-z-]+\s+){0,3}(law|principle|rule|theory|model)\s+(?:stating|saying|defining)\s+(?:that\s+)?(.+)$",
+    m_rule = re.match(
+        r"^The\s+(?:[A-Za-z-]+\s+){0,3}(law|principle|rule|theory|model|theorem|doctrine|treaty)\s+"
+        r"(?:stating|saying|defining|that)\s+(?:that\s+)?(.+)$",
         body_no_dot,
         re.IGNORECASE,
     )
-    if m_law:
-        noun, rest = m_law.group(1).lower(), m_law.group(2).strip()
+    if m_rule:
+        noun, rest = m_rule.group(1).lower(), m_rule.group(2).strip()
         return f"Which {noun} states that {rest[0].lower() + rest[1:]}?"
 
-    m_named_law = re.match(r"^The (Law of [^:]+):\s*(.+)$", body_no_dot)
-    if m_named_law:
-        rest = m_named_law.group(2).strip()
+    m_named = re.match(r"^The (Law of [^:]+):\s*(.+)$", body_no_dot)
+    if m_named:
+        rest = m_named.group(2).strip()
         return f"Which law states that {rest[0].lower() + rest[1:]}?"
 
     if re.match(r"^How\s+", body_no_dot, re.IGNORECASE):
         return f"{body_no_dot} is the definition of:"
 
-    m_planet = re.match(r"^The (\w+ planet from the Sun)(?:[^;]*);\s*(.+)$", body_no_dot, re.IGNORECASE)
-    if m_planet:
-        rest = m_planet.group(2).strip()
-        return f"Which world is the {m_planet.group(1).lower()}, described as {rest[0].lower() + rest[1:]}?"
-
     if re.match(r"^(A|An|The|Values|Zeros|Atoms|Electrons|Energy|Motion)\s+", body_no_dot):
         return rng.choice([f"{body_no_dot} {verb} known as:", f"{body_no_dot} {verb} referred to as:"])
 
-    starts_acronym = body_no_dot.startswith(("SI ", "DNA", "RNA", "$"))
-    lowered = body_no_dot if starts_acronym else (body_no_dot[0].lower() + body_no_dot[1:])
+    starts_upper = body_no_dot.startswith(("SI ", "DNA", "RNA", "$"))
+    lowered = body_no_dot if starts_upper else (body_no_dot[0].lower() + body_no_dot[1:])
     return f"Which key term is best defined as: {lowered}?"
 
 
@@ -253,60 +188,44 @@ def smart_term_to_stem(term_display: str, rng: random.Random) -> str:
     )
 
 
-# ---------------------------------------------------------------------------
-# 4. Distractor & Question Builder
-# ---------------------------------------------------------------------------
-def pick_distractors(
-    card,
-    pool_entries,
-    n_distractors: int,
-    difficulty: str,
-    rng: random.Random,
-    require_short_defs: bool = False,
-):
-    current_term = card["term"]
-    current_key = current_term.lower()
+def pick_distractors(card, pool_entries, n_distractors: int, difficulty: str, rng: random.Random):
+    current_key = card["term"].lower()
     current_unit = card["unit"]
-    current_day = card["day"]
-    word_count = len(current_term.split())
+    current_topic = card["topic"]
+    word_count = len(card["term"].split())
     is_multi_word = word_count > 1
 
     candidates = {}
     for entry in pool_entries:
         t = entry["term"]
         k = t.lower()
-        if k == current_key or entry.get("is_summary_only"):
+        if k == current_key:
             continue
-        tag, primary_def, _ = split_symbol_tag(entry["definition"])
-        condensed = condense_definition(primary_def)
-        if require_short_defs and (not condensed or len(condensed) > 135):
-            continue
-
+        tag, clean_def = split_symbol_tag(entry["definition"])
         same_unit = entry["unit"] == current_unit
-        same_day = same_unit and (entry["day"] == current_day)
+        same_topic = same_unit and (entry["topic"] == current_topic)
         if k not in candidates:
             candidates[k] = {
                 "term": t,
                 "tag": tag,
-                "primary_def": primary_def,
-                "condensed_def": condensed,
-                "same_day": same_day,
+                "clean_def": clean_def,
+                "same_topic": same_topic,
                 "same_unit": same_unit,
             }
         else:
-            candidates[k]["same_day"] |= same_day
+            candidates[k]["same_topic"] |= same_topic
             candidates[k]["same_unit"] |= same_unit
 
     all_cands = list(candidates.values())
-    same_day_list = [c for c in all_cands if c["same_day"]]
+    same_topic_list = [c for c in all_cands if c["same_topic"]]
     same_unit_list = [c for c in all_cands if c["same_unit"]]
     diff_unit_list = [c for c in all_cands if not c["same_unit"]]
 
     if difficulty == "Easy":
         active_pool = diff_unit_list if len(diff_unit_list) >= n_distractors else all_cands
     elif difficulty == "Hard":
-        if len(same_day_list) >= n_distractors:
-            active_pool = same_day_list
+        if len(same_topic_list) >= n_distractors:
+            active_pool = same_topic_list
         elif len(same_unit_list) >= n_distractors:
             active_pool = same_unit_list
         else:
@@ -318,15 +237,15 @@ def pick_distractors(
     for item in active_pool:
         t_words = len(item["term"].split())
         if difficulty == "Easy":
-            w = 0.4 if item["same_day"] else (0.8 if item["same_unit"] else 2.5)
+            w = 0.4 if item["same_topic"] else (0.8 if item["same_unit"] else 2.5)
         elif difficulty == "Hard":
-            w = 10.0 if item["same_day"] else (2.5 if item["same_unit"] else 0.2)
+            w = 10.0 if item["same_topic"] else (2.5 if item["same_unit"] else 0.2)
             if (t_words > 1) == is_multi_word:
                 w *= 2.4
             if abs(t_words - word_count) <= 1:
                 w *= 1.6
         else:
-            w = 6.0 if item["same_day"] else (2.0 if item["same_unit"] else 0.5)
+            w = 6.0 if item["same_topic"] else (2.0 if item["same_unit"] else 0.5)
             if (t_words > 1) == is_multi_word:
                 w *= 1.8
             if abs(t_words - word_count) <= 1:
@@ -337,53 +256,34 @@ def pick_distractors(
     return [item for _, item in scored[:n_distractors]]
 
 
-def build_questions(
-    selected_cards,
-    all_entries,
-    difficulty: str,
-    q_style: str,
-    n_choices: int,
-    smart_phrasing: bool,
-    concise_choices: bool,
-    seed: int,
-):
+def build_questions(selected_cards, all_entries, difficulty: str, q_style: str, n_choices: int, smart_phrasing: bool, seed: int):
     rng = random.Random(seed)
     questions = []
     last_correct_idx = None
 
     for idx, card in enumerate(selected_cards, start=1):
-        tag, primary_def, full_def = split_symbol_tag(card["definition"])
-        condensed = condense_definition(primary_def) if concise_choices else primary_def
-        can_use_term_to_def = bool(condensed) and len(condensed) <= 130
+        tag, clean_def = split_symbol_tag(card["definition"])
 
-        # Auto-pick format
         if q_style == "Short Answer (Blank)":
             fmt = "short"
         elif q_style == "Definition -> Term (MC)":
             fmt = "def_to_term"
         elif q_style == "Term -> Definition (MC)":
-            fmt = "term_to_def" if can_use_term_to_def else "def_to_term"
-        else:  # Mixed (mostly concise Def -> Term like Unit Quiz - 01)
+            fmt = "term_to_def"
+        else:
             prob_t2d = 0.15 if difficulty == "Easy" else (0.25 if difficulty == "Medium" else 0.35)
-            if can_use_term_to_def and (stem_leaks_term(card["term"], primary_def) or rng.random() < prob_t2d):
-                fmt = "term_to_def"
-            else:
-                fmt = "def_to_term"
+            fmt = "term_to_def" if (stem_leaks_term(card["term"], clean_def) or rng.random() < prob_t2d) else "def_to_term"
 
         if fmt == "short":
-            stem_src = card["definition"].splitlines()[0] if difficulty == "Easy" else primary_def
-            stem = (
-                smart_def_to_stem(card["term"], stem_src, full_def, rng)
-                if smart_phrasing
-                else f"Identify the key term defined below:\n\n{stem_src}"
-            )
+            stem_src = card["definition"] if difficulty == "Easy" else clean_def
+            stem = smart_def_to_stem(card["term"], stem_src, rng) if smart_phrasing else stem_src
             questions.append(
                 {
                     "num": idx,
                     "format": "short",
                     "term": card["term"],
                     "unit": card["unit"],
-                    "day": card["day"],
+                    "topic": card["topic"],
                     "stem": stem,
                     "choices": [],
                     "correct_index": 0,
@@ -392,39 +292,19 @@ def build_questions(
             )
             continue
 
-        if fmt == "def_to_term":
-            distractors = pick_distractors(card, all_entries, n_choices - 1, difficulty, rng, require_short_defs=False)
-            include_symbol_in_choices = difficulty != "Hard"
-            stem_body = primary_def
-            if concise_choices:
-                stem_body = strip_example_parens(stem_body)
-            if difficulty == "Easy" and tag and "=" not in tag and len(tag) <= 10:
-                stem_body = f"[{tag}] {stem_body}"
+        distractors = pick_distractors(card, all_entries, n_choices - 1, difficulty, rng)
 
-            stem = (
-                smart_def_to_stem(card["term"], stem_body, full_def, rng)
-                if smart_phrasing
-                else f"Which key term is defined as: {stem_body}"
-            )
-            correct_label = format_term_with_tag(card["term"], tag, include_symbol_in_choices)
-            choice_items = [(correct_label, True)] + [
-                (format_term_with_tag(d["term"], d["tag"], include_symbol_in_choices), False)
-                for d in distractors
+        if fmt == "def_to_term":
+            include_symbol = difficulty != "Hard"
+            stem_body = f"[{tag}] {clean_def}" if (difficulty == "Easy" and tag and "=" not in tag and len(tag) <= 10) else clean_def
+            stem = smart_def_to_stem(card["term"], stem_body, rng) if smart_phrasing else f"Which key term is defined as: {stem_body}"
+            choice_items = [(format_term_with_tag(card["term"], tag, include_symbol), True)] + [
+                (format_term_with_tag(d["term"], d["tag"], include_symbol), False) for d in distractors
             ]
-        else:  # term_to_def with concise definitions
-            distractors = pick_distractors(
-                card, all_entries, n_choices - 1, difficulty, rng, require_short_defs=concise_choices
-            )
+        else:
             term_display = format_term_with_tag(card["term"], tag, include_tag=(difficulty != "Hard"))
-            stem = (
-                smart_term_to_stem(term_display, rng)
-                if smart_phrasing
-                else f"Which of the following best describes **{term_display}**?"
-            )
-            choice_items = [(condensed, True)] + [
-                (d["condensed_def"] if concise_choices else d["primary_def"], False)
-                for d in distractors
-            ]
+            stem = smart_term_to_stem(term_display, rng) if smart_phrasing else f"Which of the following best describes **{term_display}**?"
+            choice_items = [(clean_def, True)] + [(d["clean_def"], False) for d in distractors]
 
         rng.shuffle(choice_items)
         correct_idx = next(i for i, (_, ok) in enumerate(choice_items) if ok)
@@ -440,7 +320,7 @@ def build_questions(
                 "format": "mc",
                 "term": card["term"],
                 "unit": card["unit"],
-                "day": card["day"],
+                "topic": card["topic"],
                 "stem": stem,
                 "choices": [text for text, _ in choice_items],
                 "correct_index": correct_idx,
@@ -452,44 +332,17 @@ def build_questions(
 
 
 # ---------------------------------------------------------------------------
-# 5. Markdown -> Safe LaTeX Converter & Crisp Local-Style PDF Builder
+# 3. Markdown -> Safe LaTeX Converter & Typeset PDF Builder
 # ---------------------------------------------------------------------------
 UNICODE_TEXT_REPLACEMENTS = {
-    "—": "---",
-    "–": "--",
-    "’": "'",
-    "‘": "`",
-    "“": "``",
-    "”": "''",
-    "…": r"\dots{}",
-    "→": r"$\rightarrow$",
-    "·": r"$\cdot$",
-    "×": r"$\times$",
-    "±": r"$\pm$",
-    "≥": r"$\ge$",
-    "≤": r"$\le$",
-    "≠": r"$\neq$",
-    "∝": r"$\propto$",
-    "°": r"$^\circ$",
-    "Å": r"\r{A}",
-    "Λ": r"$\Lambda$",
-    "λ": r"$\lambda$",
-    "μ": r"$\mu$",
-    "µ": r"$\mu$",
-    "σ": r"$\sigma$",
-    "ν": r"$\nu$",
-    "ω": r"$\omega$",
-    "ϕ": r"$\phi$",
-    "φ": r"$\phi$",
-    "χ": r"$\chi$",
-    "γ": r"$\gamma$",
-    "α": r"$\alpha$",
-    "β": r"$\beta$",
-    "Δ": r"$\Delta$",
-    "Σ": r"$\Sigma$",
-    "↑": r"$\uparrow$",
-    "↓": r"$\downarrow$",
-    "≡": r"$\equiv$",
+    "—": "---", "–": "--", "’": "'", "‘": "`", "“": "``", "”": "''",
+    "…": r"\dots{}", "→": r"$\rightarrow$", "·": r"$\cdot$", "×": r"$\times$",
+    "±": r"$\pm$", "≥": r"$\ge$", "≤": r"$\le$", "≠": r"$\neq$", "∝": r"$\propto$",
+    "°": r"$^\circ$", "Å": r"\r{A}", "Λ": r"$\Lambda$", "λ": r"$\lambda$",
+    "μ": r"$\mu$", "µ": r"$\mu$", "σ": r"$\sigma$", "ν": r"$\nu$", "ω": r"$\omega$",
+    "ϕ": r"$\phi$", "φ": r"$\phi$", "χ": r"$\chi$", "γ": r"$\gamma$", "α": r"$\alpha$",
+    "β": r"$\beta$", "Δ": r"$\Delta$", "Σ": r"$\Sigma$", "↑": r"$\uparrow$", "↓": r"$\downarrow$",
+    "≡": r"$\equiv$", "≲": r"$\lesssim$", "≳": r"$\gtrsim$",
 }
 
 
@@ -498,26 +351,18 @@ def escape_plain_text_for_latex(text: str) -> str:
     text = re.sub(r"(?<!\*)\*([^*]+?)\*(?!\*)", r"\\textit{\1}", text)
     text = re.sub(r"`([^`]+?)`", r"\\texttt{\1}", text)
 
-    out = []
-    i = 0
+    out, i = [], 0
     while i < len(text):
         m_cmd = re.match(r"\\(textbf|textit|texttt)\{", text[i:])
         if m_cmd:
             out.append(m_cmd.group(0))
             i += len(m_cmd.group(0))
             continue
-
         ch = text[i]
         if ch in UNICODE_TEXT_REPLACEMENTS:
             out.append(UNICODE_TEXT_REPLACEMENTS[ch])
-        elif ch == "&":
-            out.append(r"\&")
-        elif ch == "%":
-            out.append(r"\%")
-        elif ch == "#":
-            out.append(r"\#")
-        elif ch == "_":
-            out.append(r"\_")
+        elif ch in {"&", "%", "#", "_"}:
+            out.append(f"\\{ch}")
         elif ch == "~":
             out.append(r"\textasciitilde{}")
         elif ch == "^":
@@ -529,38 +374,14 @@ def escape_plain_text_for_latex(text: str) -> str:
 
 
 def md_to_latex(text: str) -> str:
-    lines = text.splitlines()
-    rendered_blocks = []
-    bullets = []
-
-    def convert_line(line: str) -> str:
-        parts = re.split(r"(\$\$.*?\$\$|\$[^\$]+?\$)", line)
-        converted = []
-        for part in parts:
-            if part.startswith("$") and part.endswith("$"):
-                safe_math = part.replace("Å", r"\text{\r{A}}").replace("µ", r"\mu ")
-                converted.append(safe_math)
-            else:
-                converted.append(escape_plain_text_for_latex(part))
-        return "".join(converted)
-
-    for line in lines:
-        m_bullet = re.match(r"^\s*-\s+(.*)$", line)
-        if m_bullet:
-            bullets.append(convert_line(m_bullet.group(1)))
+    parts = re.split(r"(\$\$.*?\$\$|\$[^\$]+?\$)", text)
+    converted = []
+    for part in parts:
+        if part.startswith("$") and part.endswith("$"):
+            converted.append(part.replace("Å", r"\text{\r{A}}").replace("µ", r"\mu "))
         else:
-            if bullets:
-                items = "\n".join(rf"  \item {b}" for b in bullets)
-                rendered_blocks.append("\\begin{itemize}\n" + items + "\n\\end{itemize}")
-                bullets = []
-            if line.strip():
-                rendered_blocks.append(convert_line(line))
-
-    if bullets:
-        items = "\n".join(rf"  \item {b}" for b in bullets)
-        rendered_blocks.append("\\begin{itemize}\n" + items + "\n\\end{itemize}")
-
-    return "\n\n".join(rendered_blocks)
+            converted.append(escape_plain_text_for_latex(part))
+    return "".join(converted)
 
 
 def build_latex_document(
@@ -572,6 +393,7 @@ def build_latex_document(
     end_time: str,
     start_page: int,
     show_rubric: bool,
+    compact_grid: bool,
     answer_key: bool,
 ) -> str:
     title_suffix = " -- Answer Key" if answer_key else ""
@@ -592,23 +414,38 @@ def build_latex_document(
     for q in questions:
         stem_tex = md_to_latex(q["stem"])
         if q["format"] == "mc":
-            choice_rows = []
-            for i, choice_text in enumerate(q["choices"]):
-                lbl = letters[i]
-                bubble = r"\filledbubble" if (answer_key and i == q["correct_index"]) else r"\emptybubble"
-                c_tex = md_to_latex(choice_text)
-                choice_rows.append(rf"      {bubble} & ({lbl}) & {c_tex} \\")
-            choices_block = (
-                "  \\par\\vspace{0.30em plus 0.12em minus 0.10em}\n"
-                "  \\hspace*{0.18in}\\begin{tabular}{@{}c@{\\hspace{1.05em}}l@{\\hspace{0.45em}}p{5.20in}@{}}\n"
-                + "\n".join(choice_rows)
-                + "\n  \\end{tabular}\n"
+            use_grid = (
+                compact_grid
+                and len(q["choices"]) == 4
+                and max(len(re.sub(r"[\$\*\\]", "", c)) for c in q["choices"]) <= 26
             )
+            if use_grid:
+                cells = []
+                for i, c_text in enumerate(q["choices"]):
+                    bubble = r"\filledbubble" if (answer_key and i == q["correct_index"]) else r"\emptybubble"
+                    cells.append((bubble, letters[i], md_to_latex(c_text)))
+                choices_block = (
+                    "  \\par\\vspace{0.30em plus 0.12em minus 0.10em}\n"
+                    "  \\hspace*{0.18in}\\begin{tabular}{@{}c@{\\hspace{0.7em}}l@{\\hspace{0.4em}}p{2.18in}@{\\hspace{1.2em}}c@{\\hspace{0.7em}}l@{\\hspace{0.4em}}p{2.18in}@{}}\n"
+                    f"    {cells[0][0]} & ({cells[0][1]}) & {cells[0][2]} & {cells[1][0]} & ({cells[1][1]}) & {cells[1][2]} \\\\\n"
+                    f"    {cells[2][0]} & ({cells[2][1]}) & {cells[2][2]} & {cells[3][0]} & ({cells[3][1]}) & {cells[3][2]} \\\\\n"
+                    "  \\end{tabular}\n"
+                )
+            else:
+                rows = []
+                for i, c_text in enumerate(q["choices"]):
+                    bubble = r"\filledbubble" if (answer_key and i == q["correct_index"]) else r"\emptybubble"
+                    rows.append(rf"      {bubble} & ({letters[i]}) & {md_to_latex(c_text)} \\")
+                choices_block = (
+                    "  \\par\\vspace{0.30em plus 0.12em minus 0.10em}\n"
+                    "  \\hspace*{0.18in}\\begin{tabular}{@{}c@{\\hspace{1.05em}}l@{\\hspace{0.45em}}p{5.20in}@{}}\n"
+                    + "\n".join(rows)
+                    + "\n  \\end{tabular}\n"
+                )
         else:
             if answer_key:
-                ans_tex = md_to_latex(q["answer_text"])
                 choices_block = (
-                    rf"  \par\vspace{{0.35em plus 0.10em minus 0.08em}}\hspace*{{0.18in}}\textbf{{Answer:}} {ans_tex}"
+                    rf"  \par\vspace{{0.35em plus 0.10em minus 0.08em}}\hspace*{{0.18in}}\textbf{{Answer:}} {md_to_latex(q['answer_text'])}"
                     + "\n"
                 )
             else:
@@ -617,16 +454,14 @@ def build_latex_document(
                     "  \\hspace*{0.18in}\\textbf{Answer:} \\rule{4.6in}{0.4pt}\n"
                 )
 
-        q_block = (
+        q_blocks.append(
             "\\noindent\\begin{minipage}{\\textwidth}\n"
             f"\\begin{{qitem}}{{{q['num']}}}\n"
-            + stem_tex
-            + "\n"
-            + choices_block
-            + "\\end{qitem}\n"
+            f"{stem_tex}\n"
+            f"{choices_block}"
+            "\\end{qitem}\n"
             "\\end{minipage}"
         )
-        q_blocks.append(q_block)
 
     questions_body = "\n\\par\\vspace{0.80em plus 2.0em minus 0.32em}\n".join(q_blocks)
 
@@ -720,78 +555,100 @@ def compile_latex_to_pdf(tex_source: str):
             return f.read(), None
 
 
+def clear_compiled_pdfs():
+    for k in ("student_pdf", "key_pdf", "pdf_err"):
+        st.session_state.pop(k, None)
+
+
 # ---------------------------------------------------------------------------
-# 6. Streamlit UI
+# 4. Streamlit UI
 # ---------------------------------------------------------------------------
-st.title("📝 PHY 10x4 Printable Quiz & Exam Generator")
-st.caption("Zero API keys required: smart grammar-aware phrasing, concise choices, and crisp Type 1 LaTeX PDFs.")
-
-local_file = find_local_vocab_file()
-txt_content = None
-if local_file:
-    with open(local_file, "r", encoding="utf-8") as f:
-        txt_content = f.read()
-else:
-    uploaded = st.file_uploader("Upload `vocab.txt`", type=["txt"])
-    if uploaded is not None:
-        txt_content = uploaded.read().decode("utf-8")
-
-if not txt_content:
-    st.info("Place `vocab.txt` in the repo root (or upload it above) to begin.")
-    st.stop()
-
-all_entries = parse_vocab_txt(txt_content)
-unit_names = list(dict.fromkeys(e["unit"] for e in all_entries))
-day_map = {}
-for e in all_entries:
-    if e.get("day_num") is not None and e["day_num"] not in day_map:
-        day_map[e["day_num"]] = e["day"]
-available_days = list(day_map.keys())
+decks = discover_decks()
 
 with st.sidebar:
-    st.header("1. Header & Layout")
-    institution = st.text_input("Left Header", "College of the Ozarks")
-    course_header = st.text_input("Right Header", "PHY 10x4 – Quiz / Exam")
+    st.header("1. Course Deck")
+    uploaded = st.file_uploader("Upload custom deck (.txt)", type=["txt"])
+
+    if uploaded is not None:
+        deck_id = f"upload:{uploaded.name}"
+        txt_content = uploaded.read().decode("utf-8")
+        meta = extract_deck_metadata(txt_content, os.path.splitext(uploaded.name)[0].title())
+    elif decks:
+        chosen_deck_name = st.selectbox("Select Deck", list(decks.keys()))
+        deck_path = decks[chosen_deck_name]
+        deck_id = f"file:{deck_path}"
+        with open(deck_path, "r", encoding="utf-8") as f:
+            txt_content = f.read()
+        meta = extract_deck_metadata(txt_content, chosen_deck_name)
+    else:
+        st.info("Add `.txt` decks into `decks/` or upload one above.")
+        st.stop()
+
+    all_entries = parse_deck_txt(txt_content)
+    if not all_entries:
+        st.error("No `Term | Definition` entries found in this deck.")
+        st.stop()
+
+    unit_names = list(dict.fromkeys(e["unit"] for e in all_entries))
+    topic_names = list(dict.fromkeys(e["topic"] for e in all_entries if e["topic"]))
+    st.caption(f"📚 **{meta['title']}** · {len(all_entries)} terms · {len(unit_names)} units")
+
+    # Auto-sync default headers when switching decks
+    if st.session_state.get("loaded_deck_id") != deck_id:
+        st.session_state.inst_input = meta["institution"]
+        st.session_state.course_input = meta["course"]
+        st.session_state.loaded_deck_id = deck_id
+        clear_compiled_pdfs()
+
+    st.divider()
+    st.header("2. Header & Layout")
+    institution = st.text_input("Left Header", key="inst_input")
+    course_header = st.text_input("Right Header", key="course_input")
     quiz_title = st.text_input("Quiz / Exam Title", "Unit Quiz - 01")
     c1, c2 = st.columns(2)
     start_time = c1.text_input("Start Time", "8:00 AM")
     end_time = c2.text_input("End Time", "8:20 AM")
-    start_page = st.number_input("Starting Page #", min_value=1, value=1, step=1)
+    c3, c4 = st.columns(2)
+    start_page = c3.number_input("Start Page", min_value=1, value=1, step=1)
+    form_label = c4.text_input("Form Version", "Form A")
+    show_form_in_header = st.checkbox("Append Form version to right header", value=False)
     show_rubric = st.checkbox("Include partial-credit bubble rubric", value=True)
+    compact_grid = st.checkbox("Use 2×2 grid for short choices", value=True)
 
     st.divider()
-    st.header("2. Scope, Length & Difficulty")
-    scope_mode = st.radio("Scope", ["All (Units 1–5)", "By Unit", "By Day(s)"])
-    selected_units = unit_names
-    selected_days = set(available_days)
+    st.header("3. Scope, Length & Difficulty")
+    scope_options = ["All Units", "By Unit"] + (["By Topic / Day"] if topic_names else [])
+    scope_mode = st.radio("Scope", scope_options)
+
+    selected_units = set(unit_names)
+    selected_topics = set(topic_names)
 
     if scope_mode == "By Unit":
-        selected_units = st.multiselect("Units", options=unit_names, default=[unit_names[0]])
-    elif scope_mode == "By Day(s)" and available_days:
-        start_d, end_d = st.select_slider(
-            "Day Range",
-            options=available_days,
-            value=(available_days[0], available_days[min(4, len(available_days) - 1)]),
-            format_func=lambda d: f"Day {d}",
-        )
-        selected_days = {d for d in available_days if start_d <= d <= end_d}
+        picked_units = st.multiselect("Units", options=unit_names, default=[unit_names[0]])
+        selected_units = set(picked_units)
+    elif scope_mode == "By Topic / Day":
+        if len(topic_names) == 1:
+            selected_topics = {topic_names[0]}
+            st.caption(f"📘 {topic_names[0]}")
+        else:
+            start_idx, end_idx = st.select_slider(
+                "Topic Range",
+                options=list(range(len(topic_names))),
+                value=(0, min(4, len(topic_names) - 1)),
+                format_func=lambda i: topic_names[i].split(":")[0],
+            )
+            selected_topics = set(topic_names[start_idx : end_idx + 1])
+            st.caption(f"📘 {topic_names[start_idx]} → {topic_names[end_idx]}")
 
     dedup = st.checkbox("Deduplicate repeated terms", value=True)
-    exclude_summary_lists = st.checkbox(
-        "Skip multi-bullet summary cards",
-        value=True,
-        help="Skips entries like 'The Laws of Thermodynamics' or 'Heat Transfer Methods' whose bullet lists can spoil the answer.",
-    )
-    balance_days = st.checkbox("Balance questions evenly across days", value=True)
+    balance_topics = st.checkbox("Balance questions evenly across topics", value=True)
 
     filtered_deck = []
     seen = set()
     for e in all_entries:
-        if exclude_summary_lists and e.get("is_summary_only"):
+        if scope_mode == "By Topic / Day" and e["topic"] not in selected_topics:
             continue
-        if scope_mode == "By Day(s)" and e.get("day_num") not in selected_days:
-            continue
-        if scope_mode != "By Day(s)" and e["unit"] not in selected_units:
+        if scope_mode != "By Topic / Day" and e["unit"] not in selected_units:
             continue
         k = e["term"].lower()
         if dedup and k in seen:
@@ -800,7 +657,7 @@ with st.sidebar:
         filtered_deck.append(e)
 
     if not filtered_deck:
-        st.error("No terms match the selected filter.")
+        st.warning("Select at least one unit or topic.")
         st.stop()
 
     max_q = len(filtered_deck)
@@ -812,15 +669,11 @@ with st.sidebar:
     )
     n_choices = st.radio("Choices per MC Question", [3, 4, 5], index=1, horizontal=True)
     smart_phrasing = st.toggle("Smart Phrasing Rewrite", value=True)
-    concise_choices = st.toggle(
-        "Keep Choices Concise",
-        value=True,
-        help="Strips (e.g., ...) bloat and secondary semicolon clauses so choices stay short and scannable.",
-    )
-    form_label = st.text_input("Form / Seed Label", "Form A", help="Use Form B, Form C, etc. for alternate shuffled versions.")
-    seed = zlib.crc32(form_label.encode("utf-8"))
 
 
+# ---------------------------------------------------------------------------
+# 5. Sampling & State Sync
+# ---------------------------------------------------------------------------
 def sample_cards(deck, count: int, balanced: bool, seed_val: int):
     rng = random.Random(seed_val)
     if not balanced:
@@ -828,10 +681,10 @@ def sample_cards(deck, count: int, balanced: bool, seed_val: int):
         rng.shuffle(chosen)
         return chosen[:count]
 
-    by_day = {}
+    buckets_map = {}
     for card in deck:
-        by_day.setdefault(card["day"] or card["unit"], []).append(card)
-    buckets = list(by_day.values())
+        buckets_map.setdefault(card["topic"] or card["unit"], []).append(card)
+    buckets = list(buckets_map.values())
     for b in buckets:
         rng.shuffle(b)
     rng.shuffle(buckets)
@@ -844,168 +697,144 @@ def sample_cards(deck, count: int, balanced: bool, seed_val: int):
     return picked
 
 
+seed = zlib.crc32(f"{deck_id}:{form_label}".encode("utf-8"))
 gen_key = (
+    deck_id,
     scope_mode,
-    tuple(sorted(selected_days)) if scope_mode == "By Day(s)" else tuple(selected_units),
+    tuple(sorted(selected_topics)) if scope_mode == "By Topic / Day" else tuple(sorted(selected_units)),
     dedup,
-    exclude_summary_lists,
-    balance_days,
+    balance_topics,
     num_questions,
     difficulty,
     q_style,
     n_choices,
     smart_phrasing,
-    concise_choices,
     seed,
 )
 
 if st.session_state.get("gen_key") != gen_key:
-    chosen_cards = sample_cards(filtered_deck, num_questions, balance_days, seed)
+    chosen_cards = sample_cards(filtered_deck, num_questions, balance_topics, seed)
     st.session_state.questions = build_questions(
-        chosen_cards, all_entries, difficulty, q_style, n_choices, smart_phrasing, concise_choices, seed
+        chosen_cards, all_entries, difficulty, q_style, n_choices, smart_phrasing, seed
     )
     st.session_state.gen_key = gen_key
     st.session_state.manual_bump = 0
+    clear_compiled_pdfs()
 
-if st.button("🎲 Reshuffle Questions & Distractors"):
-    st.session_state.manual_bump = st.session_state.get("manual_bump", 0) + 1
-    bump_seed = seed + st.session_state.manual_bump
-    chosen_cards = sample_cards(filtered_deck, num_questions, balance_days, bump_seed)
-    st.session_state.questions = build_questions(
-        chosen_cards, all_entries, difficulty, q_style, n_choices, smart_phrasing, concise_choices, bump_seed
-    )
-    st.rerun()
+effective_course_header = f"{course_header} ({form_label})" if (show_form_in_header and form_label.strip()) else course_header
 
-# ---------------------------------------------------------------------------
-# 7. Optional Free Web-Chat Polish (Copy/Paste JSON - No API Key)
-# ---------------------------------------------------------------------------
-with st.expander("✨ Optional: Polish Stems via Any Free Web AI Chat (No API Key Needed)"):
-    export_payload = [
-        {
-            "num": q["num"],
-            "term": q["term"],
-            "stem": q["stem"],
-            "choices": q["choices"],
-            "correct_index": q["correct_index"],
-        }
-        for q in st.session_state.questions
-    ]
-    prompt_text = (
-        "Rewrite ONLY the 'stem' (and shorten/grammar-align 'choices' without changing their order or meaning) "
-        "for this university physics quiz. Keep all $...$ LaTeX math untouched, never leak 'term' in definition-to-term stems, "
-        "and return ONLY valid JSON in the exact same list structure:\n\n"
-        + json.dumps(export_payload, indent=2, ensure_ascii=False)
-    )
-    st.code(prompt_text, language="json")
-    pasted_json = st.text_area("Paste returned JSON here to apply:", height=140)
-    if st.button("Apply Pasted JSON"):
-        try:
-            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", pasted_json.strip())
-            parsed = json.loads(cleaned)
-            by_num = {item["num"]: item for item in parsed}
-            for q in st.session_state.questions:
-                if q["num"] in by_num:
-                    item = by_num[q["num"]]
-                    if item.get("stem"):
-                        q["stem"] = item["stem"].strip()
-                    if q["format"] == "mc" and len(item.get("choices", [])) == len(q["choices"]):
-                        q["choices"] = [c.strip() for c in item["choices"]]
-                        q["answer_text"] = q["choices"][q["correct_index"]]
-            st.success("Applied polished questions! Preview updated below.")
-            st.rerun()
-        except Exception as ex:
-            st.error(f"Could not parse JSON: {ex}")
+# Top Title Bar
+col_title, col_btn = st.columns([4, 1])
+with col_title:
+    st.title(f"📝 {meta['title']} — Exam Generator")
+with col_btn:
+    st.write("")
+    if st.button("🎲 Reshuffle", use_container_width=True):
+        st.session_state.manual_bump = st.session_state.get("manual_bump", 0) + 1
+        bump_seed = seed + st.session_state.manual_bump
+        chosen_cards = sample_cards(filtered_deck, num_questions, balance_topics, bump_seed)
+        st.session_state.questions = build_questions(
+            chosen_cards, all_entries, difficulty, q_style, n_choices, smart_phrasing, bump_seed
+        )
+        clear_compiled_pdfs()
+        st.rerun()
 
-# ---------------------------------------------------------------------------
-# 8. Editable Preview & PDF Export
-# ---------------------------------------------------------------------------
-st.subheader(f"Preview & Fine-Tune ({len(st.session_state.questions)} Questions)")
 letters = ["A", "B", "C", "D", "E"]
 bump_tag = st.session_state.get("manual_bump", 0)
 
-for idx, q in enumerate(st.session_state.questions):
-    with st.expander(f"Q. {q['num']} — {q['term']} ({q['day'] or q['unit']})", expanded=(idx < 2)):
-        q["stem"] = st.text_area("Question Stem", value=q["stem"], key=f"stem_{q['num']}_{gen_key}_{bump_tag}")
-        if q["format"] == "mc":
-            for c_i, c_val in enumerate(q["choices"]):
-                prefix = "✅ " if c_i == q["correct_index"] else ""
-                q["choices"][c_i] = st.text_input(
-                    f"{prefix}Choice ({letters[c_i]})",
-                    value=c_val,
-                    key=f"choice_{q['num']}_{c_i}_{gen_key}_{bump_tag}",
-                )
+tab_preview, tab_edit = st.tabs(["📄 Preview & Export PDF", f"✏️ Edit Questions ({len(st.session_state.questions)})"])
 
-st.divider()
-st.subheader("Compile & Download")
+with tab_edit:
+    st.caption("Any edits made here appear immediately in the exported PDF and LaTeX source.")
+    for q in st.session_state.questions:
+        with st.expander(f"Q. {q['num']} — {q['term']} ({q['topic'] or q['unit']})"):
+            new_stem = st.text_area("Stem", value=q["stem"], key=f"stem_{q['num']}_{gen_key}_{bump_tag}")
+            if new_stem != q["stem"]:
+                q["stem"] = new_stem
+                clear_compiled_pdfs()
+            if q["format"] == "mc":
+                for c_i, c_val in enumerate(q["choices"]):
+                    prefix = "✅ " if c_i == q["correct_index"] else ""
+                    new_c = st.text_input(
+                        f"{prefix}Choice ({letters[c_i]})",
+                        value=c_val,
+                        key=f"choice_{q['num']}_{c_i}_{gen_key}_{bump_tag}",
+                    )
+                    if new_c != q["choices"][c_i]:
+                        q["choices"][c_i] = new_c
+                        if c_i == q["correct_index"]:
+                            q["answer_text"] = new_c
+                        clear_compiled_pdfs()
 
-student_tex = build_latex_document(
-    st.session_state.questions,
-    institution,
-    course_header,
-    quiz_title,
-    start_time,
-    end_time,
-    int(start_page),
-    show_rubric,
-    answer_key=False,
-)
-key_tex = build_latex_document(
-    st.session_state.questions,
-    institution,
-    course_header,
-    quiz_title,
-    start_time,
-    end_time,
-    int(start_page),
-    show_rubric,
-    answer_key=True,
-)
-
-if st.button("📄 Compile Student PDF & Answer Key PDF", type="primary", use_container_width=True):
-    with st.spinner("Running pdflatex..."):
-        s_pdf, s_err = compile_latex_to_pdf(student_tex)
-        k_pdf, k_err = compile_latex_to_pdf(key_tex)
-        st.session_state.student_pdf = s_pdf
-        st.session_state.key_pdf = k_pdf
-        st.session_state.pdf_err = s_err or k_err
-
-if st.session_state.get("pdf_err"):
-    st.warning(st.session_state["pdf_err"])
-
-safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", quiz_title).strip("_") or "quiz"
-d1, d2, d3, d4 = st.columns(4)
-
-with d1:
-    if st.session_state.get("student_pdf"):
-        st.download_button(
-            "⬇️ Student Quiz (.pdf)",
-            data=st.session_state["student_pdf"],
-            file_name=f"{safe_slug}.pdf",
-            mime="application/pdf",
-            use_container_width=True,
-        )
-with d2:
-    if st.session_state.get("key_pdf"):
-        st.download_button(
-            "⬇️ Answer Key (.pdf)",
-            data=st.session_state["key_pdf"],
-            file_name=f"{safe_slug}_KEY.pdf",
-            mime="application/pdf",
-            use_container_width=True,
-        )
-with d3:
-    st.download_button(
-        "⬇️ Student LaTeX (.tex)",
-        data=student_tex,
-        file_name=f"{safe_slug}.tex",
-        mime="text/plain",
-        use_container_width=True,
+with tab_preview:
+    student_tex = build_latex_document(
+        st.session_state.questions,
+        institution,
+        effective_course_header,
+        quiz_title,
+        start_time,
+        end_time,
+        int(start_page),
+        show_rubric,
+        compact_grid,
+        answer_key=False,
     )
-with d4:
-    st.download_button(
-        "⬇️ Key LaTeX (.tex)",
-        data=key_tex,
-        file_name=f"{safe_slug}_KEY.tex",
-        mime="text/plain",
-        use_container_width=True,
+    key_tex = build_latex_document(
+        st.session_state.questions,
+        institution,
+        effective_course_header,
+        quiz_title,
+        start_time,
+        end_time,
+        int(start_page),
+        show_rubric,
+        compact_grid,
+        answer_key=True,
     )
+
+    if st.button("📄 Compile Student PDF & Answer Key PDF", type="primary", use_container_width=True):
+        with st.spinner("Compiling LaTeX..."):
+            s_pdf, s_err = compile_latex_to_pdf(student_tex)
+            k_pdf, k_err = compile_latex_to_pdf(key_tex)
+            st.session_state.student_pdf = s_pdf
+            st.session_state.key_pdf = k_pdf
+            st.session_state.pdf_err = s_err or k_err
+
+    if st.session_state.get("pdf_err"):
+        st.warning(st.session_state["pdf_err"])
+
+    safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", quiz_title).strip("_") or "quiz"
+    d1, d2, d3, d4 = st.columns(4)
+    with d1:
+        if st.session_state.get("student_pdf"):
+            st.download_button("⬇️ Student Quiz (.pdf)", st.session_state["student_pdf"], f"{safe_slug}.pdf", "application/pdf", use_container_width=True)
+    with d2:
+        if st.session_state.get("key_pdf"):
+            st.download_button("⬇️ Answer Key (.pdf)", st.session_state["key_pdf"], f"{safe_slug}_KEY.pdf", "application/pdf", use_container_width=True)
+    with d3:
+        st.download_button("⬇️ Student LaTeX (.tex)", student_tex, f"{safe_slug}.tex", "text/plain", use_container_width=True)
+    with d4:
+        st.download_button("⬇️ Key LaTeX (.tex)", key_tex, f"{safe_slug}_KEY.tex", "text/plain", use_container_width=True)
+
+    # Quick-grade strip
+    quick_key = "  ·  ".join(
+        f"**{q['num']}:** {letters[q['correct_index']]}" if q["format"] == "mc" else f"**{q['num']}:** {q['term']}"
+        for q in st.session_state.questions
+    )
+    st.info(f"**Quick Answer Key:** {quick_key}")
+
+    if HAS_ST_PDF and st.session_state.get("student_pdf"):
+        with st.expander("👁️ Inline PDF Preview", expanded=True):
+            st.pdf(st.session_state["student_pdf"], height=650)
+
+    # Clean math-rendered card preview
+    for q in st.session_state.questions:
+        with st.container(border=True):
+            st.caption(f"{q['unit']}" + (f" · {q['topic']}" if q["topic"] else ""))
+            st.markdown(f"**Q. {q['num']}** &nbsp; {q['stem']}")
+            if q["format"] == "mc":
+                for i, c_val in enumerate(q["choices"]):
+                    marker = "✅" if i == q["correct_index"] else "○"
+                    st.markdown(f"&nbsp;&nbsp;&nbsp;&nbsp;{marker} **({letters[i]})** {c_val}")
+            else:
+                st.markdown(f"&nbsp;&nbsp;&nbsp;&nbsp;✅ **Answer:** {q['answer_text']}")
