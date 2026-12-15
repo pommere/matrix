@@ -1,6 +1,7 @@
 import os
 import re
 import glob
+import math
 import zlib
 import shutil
 import random
@@ -537,8 +538,6 @@ def build_bubble_sheet_latex(
     form_label: str,
     show_rubric: bool,
     answer_key: bool,
-    rows_per_col: int = 25,
-    cols_per_page: int = 3,
 ) -> str:
     title_suffix = " -- Answer Sheet (KEY)" if answer_key else " -- Answer Sheet"
     inst_tex = md_to_latex(institution)
@@ -550,6 +549,31 @@ def build_bubble_sheet_latex(
     mc_counts = [len(q["choices"]) for q in questions if q["format"] == "mc"]
     n_cols_choices = max(mc_counts) if mc_counts else 4
 
+    # Smart Layout: fit on 1 page whenever possible (up to 175 Qs for <=4 choices, 140 Qs for 5 choices)
+    n_q = len(questions)
+    max_cols = 5 if n_cols_choices <= 4 else 4
+    chosen_layout = None
+    for max_rows in (25, 30, 35):
+        for cols in range(1, max_cols + 1):
+            if n_q <= cols * max_rows:
+                rows_val = max(5, math.ceil((n_q / cols) / 5) * 5) if n_q > 5 else max(1, n_q)
+                chosen_layout = (cols, min(rows_val, max_rows))
+                break
+        if chosen_layout is not None:
+            break
+    if chosen_layout is None:
+        chosen_layout = (max_cols, 35)
+
+    cols_per_page, rows_per_col = chosen_layout
+
+    # Adapt vertical rhythm slightly for taller columns (30 or 35 rows) so everything stays on 1 page
+    if rows_per_col <= 25:
+        arr_stretch, five_gap = "1.20", "0.38em"
+    elif rows_per_col <= 30:
+        arr_stretch, five_gap = "1.14", "0.32em"
+    else:
+        arr_stretch, five_gap = "1.06", "0.26em"
+
     rubric_note = (
         r"\noindent\small\textbf{Directions:} Completely fill in the bubble(s) for each question. "
         r"(Up to two bubbles may be filled for partial credit per exam rubric.)"
@@ -558,16 +582,19 @@ def build_bubble_sheet_latex(
     )
 
     col_tables = []
-    col_spec = "@{}r@{\\hspace{0.75em}}" + "@{\\hspace{0.50em}}".join(["c"] * n_cols_choices) + "@{}"
+    col_spec = "@{}r@{\\hspace{0.55em}}" + "@{\\hspace{0.42em}}".join(["c"] * n_cols_choices) + "@{}"
     header_cells = ["\\textbf{\\#}"] + [f"\\textbf{{{letters[i]}}}" for i in range(n_cols_choices)]
     header_line = " & ".join(header_cells) + r" \\ \hline"
+
+    blank_rule_w = "0.75in" if cols_per_page >= 4 else "1.15in"
+    key_col_w = "0.80in" if cols_per_page >= 4 else "1.20in"
 
     for start in range(0, len(questions), rows_per_col):
         chunk = questions[start : start + rows_per_col]
         row_lines = [header_line]
         for idx_in_col, q in enumerate(chunk, start=1):
             is_five_break = (idx_in_col % 5 == 0) and (idx_in_col < len(chunk))
-            end_cmd = r" \\[0.42em]" if is_five_break else r" \\"
+            end_cmd = rf" \\[{five_gap}]" if is_five_break else r" \\"
             if q["format"] == "mc":
                 cells = [f"\\textbf{{{q['num']}.}}"]
                 for i in range(n_cols_choices):
@@ -581,11 +608,11 @@ def build_bubble_sheet_latex(
                 if answer_key:
                     ans = md_to_latex(q["answer_text"])
                     row_lines.append(
-                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{p{{1.20in}}}}{{{ans}}}{end_cmd}"
+                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{p{{{key_col_w}}}}}{{{ans}}}{end_cmd}"
                     )
                 else:
                     row_lines.append(
-                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{l}}{{\\rule{{1.15in}}{{0.4pt}}}}{end_cmd}"
+                        f"  \\textbf{{{q['num']}.}} & \\multicolumn{{{n_cols_choices}}}{{l}}{{\\rule{{{blank_rule_w}}}{{0.4pt}}}}{end_cmd}"
                     )
 
         col_tables.append(
@@ -594,16 +621,17 @@ def build_bubble_sheet_latex(
             + "\n\\end{tabular}"
         )
 
+    gap_map = {1: "", 2: r"\hspace{0.70in}", 3: r"\hspace{0.55in}", 4: r"\hspace{0.40in}", 5: r"\hspace{0.30in}"}
     page_blocks = []
     for p_start in range(0, len(col_tables), cols_per_page):
         p_cols = col_tables[p_start : p_start + cols_per_page]
-        gap = r"\hspace{0.40in}" if len(p_cols) == 3 else r"\hspace{0.75in}"
+        gap = gap_map.get(len(p_cols), r"\hspace{0.35in}")
         page_blocks.append(
             "\\begin{center}\n" + f"\n{gap}\n".join(p_cols) + "\n\\end{center}"
         )
 
     grid_body = "\n\\newpage\n".join(page_blocks)
-    form_line = rf"\textbf{{FORM:}} {form_tex} \qquad " if form_tex else ""
+    form_line = rf"\textbf{{FORM:}} {form_tex} \quad " if form_tex else ""
 
     return rf"""\documentclass[10pt,letterpaper]{{article}}
 \usepackage[utf8]{{inputenc}}
@@ -615,7 +643,7 @@ def build_bubble_sheet_latex(
 \usepackage{{geometry}}
 \usepackage{{fancyhdr}}
 
-\geometry{{letterpaper, top=0.65in, bottom=0.60in, left=0.65in, right=0.65in, headheight=15pt, headsep=14pt}}
+\geometry{{letterpaper, top=0.55in, bottom=0.55in, left=0.55in, right=0.55in, headheight=14pt, headsep=12pt}}
 
 \newcommand{{\emptybubble}}{{\raisebox{{-0.12ex}}{{\Circle}}}}
 \newcommand{{\filledbubble}}{{\raisebox{{-0.12ex}}{{\CIRCLE}}}}
@@ -629,27 +657,27 @@ def build_bubble_sheet_latex(
 \renewcommand{{\footrulewidth}}{{0pt}}
 
 \setlength{{\parindent}}{{0pt}}
-\renewcommand{{\arraystretch}}{{1.22}}
+\renewcommand{{\arraystretch}}{{{arr_stretch}}}
 
 \begin{{document}}
 
 \noindent
-\begin{{minipage}}[t]{{0.73\textwidth}}
-  {{\Large\bfseries {title_tex}}}\\[0.65em]
-  \textbf{{NAME:}} \rule{{2.55in}}{{0.4pt}}\\[0.55em]
-  \textbf{{STUDENT ID:}} \rule{{1.65in}}{{0.4pt}} \qquad {form_line}\textbf{{DATE:}} \rule{{0.95in}}{{0.4pt}}
+\begin{{minipage}}[t]{{0.74\textwidth}}
+  {{\Large\bfseries {title_tex}}}\\[0.55em]
+  \textbf{{NAME:}} \rule{{2.85in}}{{0.4pt}}\\[0.50em]
+  \textbf{{STUDENT ID:}} \rule{{1.35in}}{{0.4pt}} \quad {form_line}\textbf{{DATE:}} \rule{{0.80in}}{{0.4pt}}
 \end{{minipage}}%
 \hfill
-\begin{{minipage}}[t]{{0.24\textwidth}}
+\begin{{minipage}}[t]{{0.23\textwidth}}
   \raggedleft
-  \fbox{{\parbox{{1.45in}}{{\centering\vspace{{0.25em}}\textbf{{SCORE}}\\[0.55em]\rule{{0.60in}}{{0.4pt}} / \rule{{0.45in}}{{0.4pt}}\vspace{{0.25em}}}}}}
+  \fbox{{\parbox{{1.38in}}{{\centering\vspace{{0.22em}}\textbf{{SCORE}}\\[0.50em]\rule{{0.58in}}{{0.4pt}} / \rule{{0.42in}}{{0.4pt}}\vspace{{0.22em}}}}}}
 \end{{minipage}}
 
-\vspace{{0.65em}}
+\vspace{{0.55em}}
 {rubric_note}
-\vspace{{0.35em}}
+\vspace{{0.30em}}
 \noindent\rule{{\linewidth}}{{0.4pt}}
-\vspace{{0.45em}}
+\vspace{{0.30em}}
 
 {grid_body}
 
